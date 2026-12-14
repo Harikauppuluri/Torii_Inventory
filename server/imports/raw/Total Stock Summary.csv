@@ -1,0 +1,60 @@
+,TORII BLOCK – STOCK INVENTORY REPORT,,,
+,,,,
+,KEY FIGURES,,,
+,Total units in stock,1389,,
+,Issued units (placed on floors / issued to staff),1372,,
+,Available units (Available Stock),17,,
+,Distinct stock items (after consolidation),91,,
+,Stock types,30,,
+,Floors / departments,10,,
+,Damaged units (condition mentions damage),8,,
+,Records with blank quantity,0,,
+,,,,
+,STOCK BY FLOOR / DEPARTMENT,,,
+,Floor / Department,Total Quantity,Issued,Available
+,1st Floor Torii Block,118,117,1
+,1st Floor Torii Block - Outdoor Inventory,12,12,0
+,1st Floor Torii Block - Seminar Hall,284,284,0
+,2nd Floor Block - Staff Cabin,57,57,0
+,2nd Floor Block - Outdoor Inventory,3,3,0
+,2nd Floor Block - Hall 206,294,294,0
+,2nd Floor Examination Block,317,317,0
+,3rd Floor Examination Block,268,268,0
+,Staff Usage,20,20,0
+,Available Stock,16,0,16
+,TOTAL,1389,1372,17
+,,,,
+,,,,
+,STOCK BY TYPE,,,
+,Stock Type,Total Quantity,Issued,Available
+,Chairs,623,623,0
+,Table,345,345,0
+,Extention Box,107,107,0
+,Lights,81,81,0
+,Fan,47,47,0
+,Wooden Easel Stands,32,32,0
+,Speakers,20,20,0
+,Mike,19,19,0
+,Reachargeble Cells,14,10,4
+,Almirah – Two-Door,12,12,0
+,Curtens,12,12,0
+,Writing Pad – One by Wacom,11,6,5
+,Projector,8,8,0
+,Laptop /Adapter,7,7,0
+,CCTV Camara,6,6,0
+,HDMI Cable,6,5,1
+,TV,6,6,0
+,Wifi Box,6,6,0
+,Reachargeble Sokets,5,3,2
+,Desktop,4,4,0
+,FRS Device,4,3,1
+,AC,2,2,0
+,HDMx Matrics,2,2,0
+,Kinect Device / Adapter,2,0,2
+,Printer,2,1,1
+,TV Remote,2,2,0
+,Amplifier,1,1,0
+,Bar Coder,1,1,0
+,DGS Spark,1,0,1
+,TV Stand,1,1,0
+,TOTAL,1389,1372,17

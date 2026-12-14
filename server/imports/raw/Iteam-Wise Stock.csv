@@ -1,0 +1,101 @@
+SL. No.,Stock Type,Stock Name / Description,Total Quantity,Issued,Available,1st Floor Torii Block,1st Floor Torii Block - Outdoor Inventory,1st Floor Torii Block - Seminar Hall,2nd Floor Block - Staff Cabin,2nd Floor Block - Outdoor Inventory,2nd Floor Block - Hall 206,2nd Floor Examination Block,3rd Floor Examination Block,Staff Usage,Available Stock,Remarks,Stock Specification,Stock Condition
+1,AC,AC - LG / Godrej,2,2,0,0,0,2,0,0,0,0,0,0,0,,,
+2,Almirah – Two-Door,Almirah – Two-Door -Big,1,1,0,0,0,0,1,0,0,0,0,0,0,,,
+3,Almirah – Two-Door,"Almirah – Two-Door, Big",3,3,0,1,2,0,0,0,0,0,0,0,0,,,
+4,Almirah – Two-Door,"Almirah – Two-Door, Small",8,8,0,6,2,0,0,0,0,0,0,0,0,,,
+5,Amplifier,Amplifier,1,1,0,0,0,0,0,0,1,0,0,0,0,,,
+6,Bar Coder,Bar Coder - Honeywell,1,1,0,0,0,1,0,0,0,0,0,0,0,,,
+7,CCTV Camara,CCTV Camara,6,6,0,2,0,2,0,0,0,2,0,0,0,,,
+8,Chairs,Attached Chair - 2 each 3 Seat,2,2,0,0,0,0,0,2,0,0,0,0,0,,,
+9,Chairs,Black Wheel Chair,20,20,0,16,0,0,4,0,0,0,0,0,0,,,
+10,Chairs,Blue Chair,1,1,0,1,0,0,0,0,0,0,0,0,0,,,
+11,Chairs,Blue Iron Chair,8,8,0,8,0,0,0,0,0,0,0,0,0,,,
+12,Chairs,Blur iron Chair,2,2,0,0,0,0,2,0,0,0,0,0,0,,,
+13,Chairs,Plastic Chair,24,24,0,0,0,0,5,0,0,19,0,0,0,,,
+14,Chairs,Platic Chair,10,10,0,8,0,2,0,0,0,0,0,0,0,,,
+15,Chairs,Red Iron Chair,365,365,0,3,0,1,0,0,121,129,111,0,0,,,
+16,Chairs,Writing Pad Chair,187,187,0,0,0,187,0,0,0,0,0,0,0,,,
+17,Chairs,Writing Pad Chair,4,4,0,0,4,0,0,0,0,0,0,0,0,DAMAGED – see Stock Condition,,Damaged
+18,Curtens,Curtens,12,12,0,0,0,0,0,0,12,0,0,0,0,,,
+19,Desktop,Acer,1,1,0,1,0,0,0,0,0,0,0,0,0,,,
+20,Desktop,Intel Core i7 Desktop / CPU /Keyboard / Mouse,1,1,0,0,0,0,0,0,0,0,0,1,0,,"Custom-build Desktop (MSI MS-7D48) - 12th Gen Intel Core i7-12700F, 32 GB RAM, discrete GPU (remaining text truncated in image)",
+21,Desktop,Intel Core i7 Desktop / CPU /Keyboard / Mouse,2,2,0,0,0,0,0,0,0,0,0,2,0,"Branding Team: listed 2× in source (rows 170, 171) – quantities added; confirm not a duplicate","HP Z1 G9 Tower Desktop PC - Intel Core i7-14700, 16 GB RAM, RTX 3060 12GB, 2.29 TB (remaining text truncated in image)",
+22,DGS Spark,DGS Spark,1,0,1,0,0,0,0,0,0,0,0,0,1,,,
+23,Extention Box,Extention Box Fixed,59,59,0,7,0,34,18,0,0,0,0,0,0,,,
+24,Extention Box,Extention Box- Fixed,48,48,0,0,0,0,0,0,48,0,0,0,0,,,
+25,Fan,Fan,2,2,0,0,0,0,2,0,0,0,0,0,0,,,
+26,Fan,Normal Fan,34,34,0,0,0,0,0,0,10,12,12,0,0,,,
+27,Fan,Table Fan Fixed,11,11,0,7,0,4,0,0,0,0,0,0,0,,,
+28,FRS Device,ESSL Face Bio Matric Device,4,3,1,0,0,1,0,1,0,1,0,0,1,,,
+29,HDMI Cable,HDMI Cable,2,1,1,0,0,0,0,0,0,0,0,1,1,,,
+30,HDMI Cable,HDMI Cable,1,1,0,0,0,0,0,0,0,0,0,1,0,,,Good
+31,HDMI Cable,HDMI Cable,1,1,0,0,0,0,0,0,0,0,0,1,0,,manikanta,Good
+32,HDMI Cable,HDMI Cable,1,1,0,0,0,0,0,0,0,0,0,1,0,,—,Good
+33,HDMI Cable,Screen sharing HDML Cable,1,1,0,0,0,0,0,0,1,0,0,0,0,,,
+34,HDMx Matrics,4*4 With Audio Box,1,1,0,0,0,0,0,0,1,0,0,0,0,,,
+35,HDMx Matrics,Remote,1,1,0,0,0,0,0,0,1,0,0,0,0,,,
+36,Kinect Device / Adapter,Kinect Device / Adapter,2,0,2,0,0,0,0,0,0,0,0,0,2,,,
+37,Laptop /Adapter,Dell Laptop / Adapter,1,1,0,0,0,0,0,0,0,0,0,1,0,DAMAGED – see Stock Condition,Laptop: 13th Gen Intel Core i7-1355U (1.70 GHz)Device ID: 44E27477-E10D-4E1A-AB5C-6AA13522361EProduct ID: 00355-61869-07604-AAOEMAdapter: DP/N 03PHNW,The Dell laptop was damaged near the touchpad by Azar and was subsequently issued to Prashanth in the same damaged condition.
+38,Laptop /Adapter,Dell Laptop / Adapter / Bag,1,1,0,0,0,0,0,0,0,0,0,1,0,,—,Good
+39,Laptop /Adapter,Dell Laptop / Adapter / Bag,1,1,0,0,0,0,0,0,0,0,0,1,0,DAMAGED – see Stock Condition,—,"The Dell laptop was issued to Jayanth in good condition, but Jayanth damaged it near the touchpad."
+40,Laptop /Adapter,Dell Laptop / Adapter / Bag / Wireless Mouse,1,1,0,0,0,0,0,0,0,0,0,1,0,,Laptop: Processor: 13th Gen Intel Core i7-1355UMAC: 78-46-5C-68-E1-8BST: HVQHP54EX: 38924246920Mouse: CN-0TGPBR-20300-44B-010Z-A01,Good
+41,Laptop /Adapter,Laptop / Charger,1,1,0,0,0,0,0,0,0,0,0,1,0,,"Dell Latitude 3450 - 13th Gen Intel Core i7-1355U, 16 GB RAM, Intel UHD Graphics (text truncated in image)",
+42,Laptop /Adapter,MacBook Air M2 – 30W Adapter,1,1,0,0,0,0,0,0,0,0,0,1,0,,"Adapter - IS 13252/IEC60950-1R-41017400
+Laptop - QPNXJ3LHXG256 GB Storage",Good
+43,Laptop /Adapter,MacBook Air M2 – 30W Adapter,1,1,0,0,0,0,0,0,0,0,0,1,0,,"Adaptor - IS 13252/IEC60950-1R-41014800
+Laptop - DXR5Q1946H256 GB Storage",Good
+44,Lights,Normal Lights,12,12,0,0,0,0,0,0,0,12,0,0,0,Stock name not provided in source,,
+45,Lights,Lights,67,67,0,8,3,22,4,0,18,0,12,0,0,,,
+46,Lights,Tube Light,2,2,0,0,0,0,2,0,0,0,0,0,0,,,
+47,Mike,Body Mike- Wireless,1,1,0,0,0,0,0,0,1,0,0,0,0,,Model-SVX1 L22 / R-41192236,
+48,Mike,Body Mike- Wireless,2,2,0,0,0,2,0,0,0,0,0,0,0,,"Perception Wireless PT 45 3247 H 00030
+Perception Wireless PT 45 3247 H 00110",
+49,Mike,Body Mike- Wireless,2,2,0,0,0,0,0,0,0,0,2,0,0,DAMAGED – see Stock Condition,"Perception Wireless PT 45 RF Band C1 797.1-805.9mhz/10mw
+Perception Wireless PT 45 RF Band C1 826.3-831.2mhz/50mw",Damage
+50,Mike,Hand Mike,2,2,0,0,0,2,0,0,0,0,0,0,0,,"AKG HT45 / Handheld BI 748-751.9 MHz
+AKG HT45 / Handheld BI 530-560 MHz",
+51,Mike,Hand Mike,3,3,0,0,0,0,0,0,0,3,0,0,0,,"HT 45-RF BRAND C2 / 800.1-819.9 MHZ/10MW
+HT 45-RF BRAND C3 / 790.1-797.6MHZ/10MW
+STUDIOMASTER XR-60H",
+52,Mike,Hand Mike,1,1,0,0,0,0,0,0,0,0,1,0,0,,Pweception Wirless HT 445 RF Band C3 790.1-797.6mhz/10mw,
+53,Mike,Hand Mike,1,1,0,0,0,0,0,0,1,0,0,0,0,,Shure-PG58,
+54,Mike,Mike Receiver Box,4,4,0,0,0,4,0,0,0,0,0,0,0,,,
+55,Mike,Mike Receiver Box,2,2,0,0,0,0,0,0,2,0,0,0,0,,Company- Shure,
+56,Mike,Podium Mike,1,1,0,0,0,0,0,0,0,1,0,0,0,,XR-20C WIRELESS CONFERENCE SYSTEM,
+57,Printer,Brother Printer,1,1,0,1,0,0,0,0,0,0,0,0,0,,DCP-B7640DWB,
+58,Printer,Printer - HP Colour Printer,1,0,1,1,0,0,0,0,0,0,0,0,0,,"Peripheral - HP Ink Tank 410 WiFi Colour Printer (Print, Scan, Copy)",
+59,Projector,Projector,2,2,0,0,0,0,0,0,0,2,0,0,0,,Logic,
+60,Projector,Projector,3,3,0,0,0,1,0,0,0,0,2,0,0,,Suvira Light,
+61,Projector,Projector Remote,1,1,0,0,0,1,0,0,0,0,0,0,0,,Panasonic,
+62,Projector,Projector Remote,2,2,0,0,0,1,0,0,0,1,0,0,0,,View Sonic,
+63,Reachargeble Cells,Sokets - Cells,10,10,0,0,0,4,0,0,3,3,0,0,0,,,
+64,Reachargeble Cells,Sokets - Cells (Small),4,0,4,0,0,0,0,0,0,0,0,0,4,,,
+65,Reachargeble Sokets,Sokets - Everyday,5,3,2,0,0,1,0,0,1,1,0,0,2,,,
+66,Speakers,Speaker Box,8,8,0,0,0,0,0,0,0,4,4,0,0,,,
+67,Speakers,Speaker- Attached,8,8,0,0,0,0,0,0,8,0,0,0,0,,,
+68,Speakers,Speakers,4,4,0,0,0,4,0,0,0,0,0,0,0,,,
+69,Table,,1,1,0,0,0,0,0,0,1,0,0,0,0,Stock name not provided in source,,
+70,Table,Normal Big Table,2,2,0,0,0,0,2,0,0,0,0,0,0,,,
+71,Table,Normal Long Table,1,1,0,0,0,0,1,0,0,0,0,0,0,,,
+72,Table,Normal Small Table,2,2,0,0,0,0,2,0,0,0,0,0,0,,,
+73,Table,Normal Table,1,1,0,0,0,1,0,0,0,0,0,0,0,,,
+74,Table,Plain Table,1,1,0,1,0,0,0,0,0,0,0,0,0,,,
+75,Table,Round Table,2,2,0,0,0,1,1,0,0,0,0,0,0,,,
+76,Table,Staff Table,24,24,0,15,0,0,9,0,0,0,0,0,0,,,
+77,Table,Student Table,248,248,0,0,0,0,0,0,0,126,122,0,0,,,
+78,Table,White Colour Table,60,60,0,0,0,0,0,0,60,0,0,0,0,,,
+79,Table,Wood with Glass Table,2,2,0,0,0,0,2,0,0,0,0,0,0,,,
+80,Table,Wooden Table with Glass,1,1,0,0,1,0,0,0,0,0,0,0,0,,,
+81,TV,MI Company,1,1,0,0,0,0,1,0,0,0,0,0,0,,163 cm,
+82,TV,Novo Touch TV,1,1,0,0,0,0,0,0,1,0,0,0,0,,Big,
+83,TV,Samsung,2,2,0,0,0,0,0,0,2,0,0,0,0,,TV - Samsung crystal UHD HU7010F-163 CM,
+84,TV,Samsung TV,2,2,0,0,0,2,0,0,0,0,0,0,0,,Samsung -Crystal UHD HUF/163 cm,
+85,TV Remote,Samsung / Nova Touch,2,2,0,0,0,2,0,0,0,0,0,0,0,,,
+86,TV Stand,TV Stand,1,1,0,0,0,0,1,0,0,0,0,0,0,,,
+87,Wifi Box,Wifi Box,6,6,0,0,0,2,0,0,1,1,2,0,0,,,
+88,Wooden Easel Stands,Wooden Easel Stands,32,32,0,32,0,0,0,0,0,0,0,0,0,,,
+89,Writing Pad – One by Wacom,Writing Pad – One by Wacom,7,2,5,0,0,0,0,0,0,0,0,2,5,,,
+90,Writing Pad – One by Wacom,Writing Pad – One by Wacom,1,1,0,0,0,0,0,0,0,0,0,1,0,,CTL-472/K0-CX (WMDN0005) AZ:NGIMZ6W58BFWZPKO7J5U8K7TUU,Good
+91,Writing Pad – One by Wacom,Writing Pad – One by Wacom,3,3,0,0,0,0,0,0,0,0,0,3,0,,—,Good
+,,,,,,,,,,,,,,,,,,
+,,GRAND TOTAL ,1389,1372,17,118,12,284,57,3,294,317,268,20,16,,,
