@@ -1,6 +1,19 @@
 import { useState, useEffect, useMemo } from 'react';
-import { useParams, useSearchParams, Link, useNavigate } from 'react-router-dom';
-import { ChevronRight, Loader2, Layers, Users, DoorOpen, Boxes, Plus } from 'lucide-react';
+import { useParams, useSearchParams, Link, useNavigate, useLocation } from 'react-router-dom';
+import {
+  ChevronRight,
+  ChevronDown,
+  Loader2,
+  Layers,
+  Users,
+  DoorOpen,
+  Boxes,
+  Plus,
+  Sun,
+  Presentation,
+  MapPin,
+  Edit3,
+} from 'lucide-react';
 import { publicApi, adminApi } from '../../services/api';
 import { useFetch } from '../../hooks/useFetch';
 import { useAuth } from '../../context/AuthContext';
@@ -13,6 +26,7 @@ export default function BlockOverviewPage() {
   const { blockId } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const { isAuthenticated } = useAuth();
 
   const { data, loading, error, reload } = useFetch(
@@ -34,6 +48,7 @@ export default function BlockOverviewPage() {
   const [activeFloorName, setActiveFloorName] = useState(requestedFloor);
   const [activeTab, setActiveTab] = useState('inventory'); // 'inventory' | 'staff' | 'rooms'
   const [selectedRoomId, setSelectedRoomId] = useState('');
+  const [expandedSectionSlug, setExpandedSectionSlug] = useState('');
   const [search, setSearch] = useState('');
 
   // Inline Add modal state for Admins
@@ -46,6 +61,7 @@ export default function BlockOverviewPage() {
     setActiveFloorName(match ? match.floorName : data.floors[0].floorName);
     setActiveTab('inventory');
     setSelectedRoomId('');
+    setExpandedSectionSlug('');
     setSearch('');
   }, [data, requestedFloor]);
 
@@ -58,6 +74,7 @@ export default function BlockOverviewPage() {
     setActiveFloorName(floorName);
     setActiveTab('inventory');
     setSelectedRoomId('');
+    setExpandedSectionSlug('');
     setSearch('');
     const next = new URLSearchParams(searchParams);
     next.set('floor', floorName);
@@ -185,7 +202,9 @@ export default function BlockOverviewPage() {
           <h1 className="text-2xl font-bold text-slate-900">{data.blockName}</h1>
           <p className="text-sm text-slate-500">
             {isAuthenticated
-              ? 'Admin Edit Mode: Add items directly to this floor or open any category to edit, adjust, or remove.'
+              ? 'Admin Edit Mode: Add items directly to this floor or open any section/category to edit, adjust, or remove.'
+              : activeFloor?.hasFourSectionLayout
+              ? 'Select a floor at the top, then open Staff to pick a cabin or open any section to view inventory.'
               : 'Select a floor at the top, then choose a category to view its item types and locations.'}
           </p>
         </div>
@@ -263,7 +282,10 @@ export default function BlockOverviewPage() {
                 }`}
               >
                 <Boxes className="w-4 h-4" />
-                <span>Categories ({formatNumber(activeFloor.totalUnits)})</span>
+                <span>
+                  {activeFloor.hasFourSectionLayout ? 'Sections' : 'Categories'} (
+                  {formatNumber(activeFloor.totalUnits)})
+                </span>
               </button>
 
               {hasStaffOnFloor && (
@@ -370,15 +392,239 @@ export default function BlockOverviewPage() {
             </div>
           )}
 
-          {/* Vertical Category List (Chairs, Tables, Lights at bottom) */}
-          {(activeTab !== 'rooms' || selectedRoomId) && (
-            <GroupedInventoryView
-              rows={consolidatedRows}
-              domainOrder={activeFloor.domainGroupOrder}
-              categoryImages={data.categoryImages || {}}
-              onSelectCategory={handleSelectCategory}
-              emptyMessage={`No matching categories found on ${activeFloor.floorName}.`}
-            />
+          {/* 4-Section Layout for Torii Block 1st Floor (Staff, Outdoor Inventory, Seminar Hall, Common Passage) */}
+          {activeFloor.hasFourSectionLayout && activeTab === 'inventory' ? (
+            <div className="bg-white border border-slate-200 rounded-xl shadow-sm divide-y divide-slate-100 overflow-hidden">
+              {activeFloor.sections.map((sec) => {
+                const iconMap = {
+                  Staff: {
+                    icon: Users,
+                    badge: 'bg-indigo-50 text-indigo-700 border-indigo-100',
+                    sub: `${sec.rooms.length} staff cabins — click to choose a cabin`,
+                  },
+                  'Outdoor Inventory': {
+                    icon: Sun,
+                    badge: 'bg-amber-50 text-amber-700 border-amber-100',
+                    sub: `${sec.items.length} stock entries`,
+                  },
+                  'Seminar Hall': {
+                    icon: Presentation,
+                    badge: 'bg-violet-50 text-violet-700 border-violet-100',
+                    sub: `${sec.items.length} stock entries`,
+                  },
+                  'Classroom 206': {
+                    icon: Presentation,
+                    badge: 'bg-violet-50 text-violet-700 border-violet-100',
+                    sub: `${sec.items.length} stock entries`,
+                  },
+                  '2nd Floor Examination Block': {
+                    icon: Presentation,
+                    badge: 'bg-indigo-50 text-indigo-700 border-indigo-100',
+                    sub: `${sec.items.length} stock entries`,
+                  },
+                  '3rd Floor Examination Block': {
+                    icon: Presentation,
+                    badge: 'bg-indigo-50 text-indigo-700 border-indigo-100',
+                    sub: `${sec.items.length} stock entries`,
+                  },
+                  'Common Passage': {
+                    icon: MapPin,
+                    badge: 'bg-emerald-50 text-emerald-700 border-emerald-100',
+                    sub: 'Passage near Staff Cabin 7',
+                  },
+                };
+                const meta = iconMap[sec.sectionName] || {
+                  icon: Boxes,
+                  badge: 'bg-slate-100 text-slate-700 border-slate-200',
+                  sub: `${sec.rooms.length} location(s)`,
+                };
+                const Icon = meta.icon;
+                const hasCabinDropdown = sec.rooms.length > 1;
+                const isOpen = expandedSectionSlug === sec.slug;
+                const sectionBaseUrl = `/blocks/${blockId}/section/${sec.slug}?floor=${encodeURIComponent(
+                  activeFloor.floorName
+                )}`;
+                const returnToParam = encodeURIComponent(location.pathname + location.search);
+                const openEditPortal = (roomId = '') => {
+                  navigate(
+                    `/admin/edit-section?block=${encodeURIComponent(blockId)}&floor=${encodeURIComponent(
+                      activeFloor.floorName
+                    )}&section=${encodeURIComponent(sec.slug)}${
+                      roomId ? `&locationId=${encodeURIComponent(roomId)}` : ''
+                    }&returnTo=${returnToParam}`
+                  );
+                };
+
+                if (hasCabinDropdown) {
+                  return (
+                    <div key={sec.slug} className="bg-white">
+                      <div
+                        className={`w-full px-5 py-4 flex items-center justify-between gap-3 transition-colors ${
+                          isOpen ? 'bg-indigo-50/50' : 'hover:bg-indigo-50/40'
+                        }`}
+                      >
+                        <button
+                          type="button"
+                          aria-expanded={isOpen}
+                          onClick={() => setExpandedSectionSlug(isOpen ? '' : sec.slug)}
+                          className="flex-1 flex items-center gap-3.5 min-w-0 text-left group"
+                        >
+                          <div
+                            className={`w-11 h-11 rounded-lg border flex items-center justify-center shrink-0 ${meta.badge}`}
+                          >
+                            <Icon className="w-5 h-5" />
+                          </div>
+                          <div className="min-w-0">
+                            <div className="text-base font-bold text-slate-900 group-hover:text-indigo-700">
+                              {sec.sectionName}
+                            </div>
+                            <div className="text-xs text-slate-500">{meta.sub}</div>
+                          </div>
+                        </button>
+
+                        <div className="flex items-center gap-2.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => openEditPortal()}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 hover:bg-indigo-100"
+                          >
+                            <Edit3 className="w-3.5 h-3.5" />
+                            <span>Edit</span>
+                          </button>
+                          <span className="inline-flex items-center justify-center min-w-[3rem] px-3 py-1 rounded-lg bg-slate-100 text-sm font-bold text-slate-900">
+                            {formatNumber(sec.totalUnits)}
+                          </span>
+                          <button
+                            type="button"
+                            aria-label={isOpen ? 'Collapse Staff cabins' : 'Expand Staff cabins'}
+                            onClick={() => setExpandedSectionSlug(isOpen ? '' : sec.slug)}
+                            className="p-1 text-slate-400 hover:text-indigo-600"
+                          >
+                            {isOpen ? (
+                              <ChevronDown className="w-4 h-4 text-indigo-600" />
+                            ) : (
+                              <ChevronRight className="w-4 h-4" />
+                            )}
+                          </button>
+                        </div>
+                      </div>
+
+                      {isOpen && (
+                        <div className="px-5 pb-4 pt-2 bg-slate-50/80 border-t border-slate-100 space-y-2.5">
+                          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+                            <span className="font-semibold uppercase tracking-wider">
+                              Select a Cabin ({sec.rooms.length} Cabins)
+                            </span>
+                            <Link
+                              to={`${sectionBaseUrl}&room=ALL`}
+                              className="font-semibold text-indigo-600 hover:underline"
+                            >
+                              View all {sec.rooms.length} cabins combined ({formatNumber(sec.totalUnits)}) →
+                            </Link>
+                          </div>
+
+                          <div className="bg-white border border-slate-200 rounded-lg divide-y divide-slate-100 overflow-hidden">
+                            {sec.rooms.map((rm) => (
+                              <div
+                                key={rm.locationId}
+                                className="w-full px-4 py-3 flex items-center justify-between gap-3 hover:bg-indigo-50/50 transition-colors"
+                              >
+                                <Link
+                                  to={`${sectionBaseUrl}&room=${rm.locationId}`}
+                                  className="flex-1 flex items-center gap-2.5 min-w-0 group"
+                                >
+                                  <DoorOpen className="w-4 h-4 text-indigo-500 shrink-0" />
+                                  <span className="text-sm font-semibold text-slate-800 group-hover:text-indigo-700">
+                                    {rm.roomName}
+                                  </span>
+                                </Link>
+                                <div className="flex items-center gap-2 shrink-0">
+                                  <button
+                                    type="button"
+                                    onClick={() => openEditPortal(rm.locationId)}
+                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 hover:bg-indigo-100"
+                                  >
+                                    <Edit3 className="w-3 h-3" />
+                                    <span>Edit</span>
+                                  </button>
+                                  <span className="px-2.5 py-0.5 rounded-md bg-slate-100 text-xs font-bold text-slate-800">
+                                    {formatNumber(rm.totalUnits)}
+                                  </span>
+                                  <Link
+                                    to={`${sectionBaseUrl}&room=${rm.locationId}`}
+                                    aria-label={`Open ${rm.roomName}`}
+                                    className="text-slate-400 hover:text-indigo-600"
+                                  >
+                                    <ChevronRight className="w-4 h-4" />
+                                  </Link>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                }
+
+                return (
+                  <div
+                    key={sec.slug}
+                    className="w-full px-5 py-4 flex items-center justify-between gap-3 hover:bg-indigo-50/40 transition-colors"
+                  >
+                    <Link to={sectionBaseUrl} className="flex-1 flex items-center gap-3.5 min-w-0 group">
+                      <div
+                        className={`w-11 h-11 rounded-lg border flex items-center justify-center shrink-0 ${meta.badge}`}
+                      >
+                        <Icon className="w-5 h-5" />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-base font-bold text-slate-900 group-hover:text-indigo-700">
+                          {sec.sectionName}
+                        </div>
+                        <div className="text-xs text-slate-500">{meta.sub}</div>
+                      </div>
+                    </Link>
+
+                    <div className="flex items-center gap-2.5 shrink-0">
+                      {sec.damagedUnits > 0 && (
+                        <span className="hidden sm:inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200">
+                          {sec.damagedUnits} Damaged
+                        </span>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => openEditPortal()}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 hover:bg-indigo-100"
+                      >
+                        <Edit3 className="w-3.5 h-3.5" />
+                        <span>Edit</span>
+                      </button>
+                      <span className="inline-flex items-center justify-center min-w-[3rem] px-3 py-1 rounded-lg bg-slate-100 text-sm font-bold text-slate-900">
+                        {formatNumber(sec.totalUnits)}
+                      </span>
+                      <Link
+                        to={sectionBaseUrl}
+                        aria-label={`Open ${sec.sectionName}`}
+                        className="text-slate-400 hover:text-indigo-600"
+                      >
+                        <ChevronRight className="w-4 h-4" />
+                      </Link>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            (activeTab !== 'rooms' || selectedRoomId) && (
+              <GroupedInventoryView
+                rows={consolidatedRows}
+                domainOrder={activeFloor.domainGroupOrder}
+                categoryImages={data.categoryImages || {}}
+                onSelectCategory={handleSelectCategory}
+                emptyMessage={`No matching categories found on ${activeFloor.floorName}.`}
+              />
+            )
           )}
         </div>
       )}

@@ -35,6 +35,7 @@ export const adminApi = {
   me: () => api.get('/admin/me').then((r) => r.data),
   getDashboard: () => api.get('/admin/dashboard').then((r) => r.data),
   getInventory: (params) => api.get('/admin/inventory', { params }).then((r) => r.data),
+  getInventoryById: (id) => api.get(`/admin/inventory/${id}`).then((r) => r.data),
   addInventory: (payload) => api.post('/admin/inventory', payload).then((r) => r.data),
   updateInventory: (id, payload) => api.put(`/admin/inventory/${id}`, payload).then((r) => r.data),
   adjustQuantity: (id, payload) =>

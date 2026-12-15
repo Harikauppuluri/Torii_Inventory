@@ -51,27 +51,31 @@ async function api(pathname, options = {}) {
 test('1. Public Dashboard reports exact migrated Excel totals', async () => {
   const { status, data } = await api('/api/public/dashboard');
   assert.equal(status, 200);
-  assert.equal(data.summary.totalInventory, 1389);
-  assert.equal(data.summary.issuedInventory, 1372);
-  assert.equal(data.summary.availableInventory, 17);
+  assert.equal(data.summary.totalInventory, 1391);
+  assert.equal(data.summary.issuedInventory, 1375);
+  assert.equal(data.summary.availableInventory, 16);
   assert.equal(data.summary.dedicatedAvailableInventory, 16);
-  assert.equal(data.summary.floorTaggedAvailableInventory, 1);
+  assert.equal(data.summary.floorTaggedAvailableInventory, 0);
   assert.equal(data.summary.damagedInventory, 8);
   assert.equal(data.summary.totalStockTypes, 30);
-  assert.equal(data.summary.distinctItems, 91);
+  assert.equal(data.summary.distinctItems, 115);
 });
 
-test('2. Public Hierarchy & Cabin 1 room inventory match workbook', async () => {
+test('2. Public Hierarchy & Staff Cabin 1 room inventory match workbook', async () => {
   const { status, data } = await api('/api/public/blocks');
   assert.equal(status, 200);
   const torii = data.blocks.find((b) => b.blockName === 'Torii Block');
   const exam = data.blocks.find((b) => b.blockName === 'Examination Block');
   assert.ok(torii);
   assert.ok(exam);
-  assert.equal(torii.totalUnits, 118 + 12 + 284 + 57 + 3 + 294);
-  assert.equal(exam.totalUnits, 317 + 268);
+  assert.equal(torii.totalUnits, 413 + 354);
+  assert.equal(exam.totalUnits, 318 + 270);
 
-  const cabin1Loc = await Location.findOne({ blockName: 'Torii Block', roomName: 'Cabin 1' }).lean();
+  const cabin1Loc = await Location.findOne({
+    blockName: 'Torii Block',
+    floorName: '1st Floor',
+    roomName: 'Staff Cabin 1',
+  }).lean();
   const cabin1Res = await api(`/api/public/locations/${cabin1Loc._id}/inventory`);
   assert.equal(cabin1Res.status, 200);
   assert.equal(cabin1Res.data.totalQuantity, 9);
@@ -83,7 +87,7 @@ test('3. Global Search finds Projectors across Seminar Hall & Examination Blocks
   assert.equal(status, 200);
   const projectorItems = data.results.filter((r) => r.item === 'Projector');
   const totalProjectors = projectorItems.reduce((s, r) => s + r.quantity, 0);
-  assert.equal(totalProjectors, 5);
+  assert.equal(totalProjectors, 3);
 });
 
 test('4. Public Staff Summary hides all employee names and device IDs', async () => {
@@ -117,7 +121,9 @@ test('6. Admin Login succeeds and returns JWT', async () => {
 
 test('7. Admin Quantity Adjustments enforce reasons, prevent negatives, and update dashboard', async () => {
   const listRes = await api('/api/admin/inventory?search=Plastic%20Chair', { auth: true });
-  const plasticChair = listRes.data.items.find((i) => i.stockName === 'Plastic Chair' && i.roomName === 'Examination Block');
+  const plasticChair = listRes.data.items.find(
+    (i) => i.stockName === 'Plastic Chair' && i.roomName === '2nd Floor Examination Block'
+  );
   assert.ok(plasticChair);
   const origQty = plasticChair.quantity;
 
@@ -157,12 +163,20 @@ test('7. Admin Quantity Adjustments enforce reasons, prevent negatives, and upda
 
   // Public dashboard automatically reflects +2
   const dashRes = await api('/api/public/dashboard');
-  assert.equal(dashRes.data.summary.totalInventory, 1391);
+  assert.equal(dashRes.data.summary.totalInventory, 1393);
 });
 
 test('8. Atomic Location Transfer moves units while keeping total inventory unchanged', async () => {
-  const cabin2 = await Location.findOne({ blockName: 'Torii Block', roomName: 'Cabin 2' }).lean();
-  const cabin3 = await Location.findOne({ blockName: 'Torii Block', roomName: 'Cabin 3' }).lean();
+  const cabin2 = await Location.findOne({
+    blockName: 'Torii Block',
+    floorName: '1st Floor',
+    roomName: 'Staff Cabin 2',
+  }).lean();
+  const cabin3 = await Location.findOne({
+    blockName: 'Torii Block',
+    floorName: '1st Floor',
+    roomName: 'Staff Cabin 3',
+  }).lean();
   const invRes = await api(`/api/admin/inventory?locationId=${cabin2._id}`, { auth: true });
   const staffTable = invRes.data.items.find((i) => i.stockName === 'Staff Table');
   assert.ok(staffTable && staffTable.quantity === 2);
@@ -179,8 +193,8 @@ test('8. Atomic Location Transfer moves units while keeping total inventory unch
   });
   assert.equal(txRes.status, 200);
 
-  const dashRes = await api('/api/public/dashboard');
-  assert.equal(dashRes.data.summary.totalInventory, 1391);
+  const dashRes2 = await api('/api/public/dashboard');
+  assert.equal(dashRes2.data.summary.totalInventory, 1393);
 
   // Deletion of record with history is blocked unless archived
   const delRes = await api(`/api/admin/inventory/${staffTable.allocationId}`, {
@@ -285,7 +299,7 @@ test('11. Admin can add new location, add Steel Chair with uploaded picture, and
   assert.equal(steelChair.imageUrl, upRes.data.imageUrl);
 
   const dashRes = await api('/api/public/dashboard');
-  assert.equal(dashRes.data.summary.totalInventory, 1395);
+  assert.equal(dashRes.data.summary.totalInventory, 1397);
 });
 
 test('12. Admin can create Normal User and Admin users with role-based permissions', async () => {
@@ -329,4 +343,113 @@ test('12. Admin can create Normal User and Admin users with role-based permissio
   });
   assert.equal(defaultUserLogin.status, 200);
   assert.equal(defaultUserLogin.data.admin.role, 'user');
+});
+
+test('13. Torii Block 1st Floor uses 4-section layout matching Torii_First_Floor.xlsx', async () => {
+  const res = await api('/api/public/blocks/torii-block/floors');
+  assert.equal(res.status, 200);
+
+  const firstFloor = res.data.floors.find((f) => f.floorName === '1st Floor');
+  assert.ok(firstFloor);
+  assert.equal(firstFloor.hasFourSectionLayout, true);
+
+  const sectionNames = firstFloor.sections.map((s) => s.sectionName);
+  for (const expected of ['Staff', 'Outdoor Inventory', 'Seminar Hall', 'Common Passage']) {
+    assert.ok(sectionNames.includes(expected), `Missing 1F section: ${expected}`);
+  }
+
+  const staffSec = firstFloor.sections.find((s) => s.sectionName === 'Staff');
+  const outdoorSec = firstFloor.sections.find((s) => s.sectionName === 'Outdoor Inventory');
+  const seminarSec = firstFloor.sections.find((s) => s.sectionName === 'Seminar Hall');
+  const passageSec = firstFloor.sections.find((s) => s.sectionName === 'Common Passage');
+
+  assert.equal(staffSec.rooms.length, 7);
+  assert.equal(outdoorSec.totalUnits, 12);
+  assert.equal(seminarSec.totalUnits, 284);
+  assert.equal(passageSec.totalUnits, 56);
+  assert.ok(
+    seminarSec.items.some((i) => i.displayName === 'Projector Screen' && i.quantity === 1),
+    'Seminar Hall must include Projector Screen'
+  );
+});
+
+test('14. Edit Portal API loads single item, modifies name safely without mutating other rooms, and updates quantity', async () => {
+  const floorsRes = await api('/api/public/blocks/torii-block/floors');
+  const firstFloor = floorsRes.data.floors.find((f) => f.floorName === '1st Floor');
+  const staffSec = firstFloor.sections.find((s) => s.sectionName === 'Staff');
+  const cabin1Item = staffSec.items.find(
+    (i) => i.roomName === 'Staff Cabin 1' && i.stockName === 'Brother Printer'
+  );
+  assert.ok(cabin1Item);
+
+  const unauthGet = await api(`/api/admin/inventory/${cabin1Item.allocationId}`);
+  assert.equal(unauthGet.status, 401);
+
+  const getRes = await api(`/api/admin/inventory/${cabin1Item.allocationId}`, { auth: true });
+  assert.equal(getRes.status, 200);
+  assert.equal(getRes.data.record.stockName, 'Brother Printer');
+
+  const putRes = await api(`/api/admin/inventory/${cabin1Item.allocationId}`, {
+    method: 'PUT',
+    auth: true,
+    body: {
+      stockName: 'Brother Laser Printer',
+      stockType: cabin1Item.stockType,
+      category: 'Laser Printer',
+      reason: 'Renamed via Edit Portal test',
+    },
+  });
+  assert.equal(putRes.status, 200);
+
+  const qtyRes = await api(`/api/admin/inventory/${cabin1Item.allocationId}/quantity`, {
+    method: 'PATCH',
+    auth: true,
+    body: { mode: 'increase', amount: 1, reason: 'Added backup printer' },
+  });
+  assert.equal(qtyRes.status, 200);
+
+  const afterFloors = await api('/api/public/blocks/torii-block/floors');
+  const after1F = afterFloors.data.floors.find((f) => f.floorName === '1st Floor');
+  const afterStaff = after1F.sections.find((s) => s.sectionName === 'Staff');
+  const renamed = afterStaff.items.find((i) => String(i.allocationId) === String(cabin1Item.allocationId));
+  assert.equal(renamed.stockName, 'Brother Laser Printer');
+  assert.equal(renamed.quantity, 2);
+});
+
+test('15. Torii Block 2nd Floor uses section layout (Staff, Outdoor Inventory, Classroom 206) matching 2F Excel', async () => {
+  const res = await api('/api/public/blocks/torii-block/floors');
+  assert.equal(res.status, 200);
+
+  const secondFloor = res.data.floors.find((f) => f.floorName === '2nd Floor');
+  assert.ok(secondFloor);
+  assert.equal(secondFloor.hasFourSectionLayout, true);
+  assert.equal(secondFloor.totalUnits, 354);
+
+  const sectionNames = secondFloor.sections.map((s) => s.sectionName);
+  assert.deepEqual(sectionNames, ['Staff', 'Outdoor Inventory', 'Classroom 206']);
+
+  const staffSec = secondFloor.sections.find((s) => s.sectionName === 'Staff');
+  const outdoorSec = secondFloor.sections.find((s) => s.sectionName === 'Outdoor Inventory');
+  const hallSec = secondFloor.sections.find((s) => s.sectionName === 'Classroom 206');
+
+  assert.equal(staffSec.rooms.length, 2);
+  assert.equal(staffSec.totalUnits, 57);
+  assert.equal(outdoorSec.totalUnits, 3);
+  assert.equal(hallSec.totalUnits, 294);
+});
+
+test('16. Examination Block 2nd Floor & 3rd Floor use section layout with Edit Portal support', async () => {
+  const res = await api('/api/public/blocks/examination-block/floors');
+  assert.equal(res.status, 200);
+
+  const floor2 = res.data.floors.find((f) => f.floorName === '2nd Floor');
+  const floor3 = res.data.floors.find((f) => f.floorName === '3rd Floor');
+  assert.ok(floor2 && floor3);
+  assert.equal(floor2.hasFourSectionLayout, true);
+  assert.equal(floor3.hasFourSectionLayout, true);
+  assert.equal(floor2.totalUnits, 320); // 318 seeded + 2 added in Test 7
+  assert.equal(floor3.totalUnits, 270);
+  assert.equal(floor3.damagedUnits, 2);
+  assert.equal(floor2.sections[0].sectionName, '2nd Floor Examination Block');
+  assert.equal(floor3.sections[0].sectionName, '3rd Floor Examination Block');
 });

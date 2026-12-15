@@ -18,6 +18,7 @@ const {
 const {
   normalizeStockName,
   normalizeStockType,
+  normalizeCategoryLabel,
   getDomainGroup,
   DOMAIN_GROUP_ORDER,
 } = require('../utils/displayNormalizer');
@@ -334,12 +335,65 @@ exports.addInventory = async (req, res, next) => {
   }
 };
 
+exports.getInventoryItemById = async (req, res, next) => {
+  try {
+    const allocation = await InventoryAllocation.findById(req.params.id)
+      .populate('inventoryItemId')
+      .populate('locationId')
+      .lean();
+
+    if (!allocation || !allocation.inventoryItemId || !allocation.locationId) {
+      return res.status(404).json({ error: 'Inventory allocation record not found.' });
+    }
+
+    const item = allocation.inventoryItemId;
+    const loc = allocation.locationId;
+    const displayType = normalizeStockType(item.stockType);
+    const displayName = normalizeStockName(item.stockName, item.stockType);
+    const displayCategory = normalizeCategoryLabel(item.category || '');
+
+    res.json({
+      record: {
+        allocationId: allocation._id,
+        inventoryItemId: item._id,
+        locationId: loc._id,
+        blockName: loc.blockName,
+        floorName: loc.floorName,
+        inventorySection: loc.inventorySection,
+        roomName: loc.roomName,
+        locationType: loc.locationType,
+        stockType: item.stockType,
+        domainGroup: item.domainGroup || getDomainGroup(item.stockType),
+        category: item.category || '',
+        subCategory: item.subCategory || '',
+        stockName: item.stockName,
+        originalStockName: item.originalStockName,
+        displayType,
+        displayName,
+        displayCategory,
+        imageUrl: item.imageUrl || '',
+        specification: item.specification || '',
+        quantity: allocation.quantity,
+        condition: allocation.condition || item.condition || 'Good',
+        status: allocation.status,
+        isAvailableUnit: isAvailableRecord(allocation),
+        isDamaged: isDamagedRecord(allocation),
+        remarks: allocation.remarks || item.remarks || '',
+        updatedAt: allocation.updatedAt,
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
 exports.updateInventoryDetails = async (req, res, next) => {
   try {
     const { id } = req.params;
     const {
       stockType,
       domainGroup,
+      category,
       stockName,
       specification,
       condition,
@@ -349,37 +403,85 @@ exports.updateInventoryDetails = async (req, res, next) => {
     } = req.body || {};
 
     const allocation = await InventoryAllocation.findById(id).populate('inventoryItemId');
-    if (!allocation) {
+    if (!allocation || !allocation.inventoryItemId) {
       return res.status(404).json({ error: 'Inventory allocation record not found.' });
     }
 
-    const item = allocation.inventoryItemId;
+    const originalItem = allocation.inventoryItemId;
     const prevSnapshot = {
-      stockType: item.stockType,
-      stockName: item.stockName,
-      specification: item.specification,
+      stockType: originalItem.stockType,
+      category: originalItem.category || '',
+      stockName: originalItem.stockName,
+      specification: originalItem.specification,
       condition: allocation.condition,
       remarks: allocation.remarks,
     };
 
-    if (stockType !== undefined) item.stockType = String(stockType).trim();
-    if (domainGroup !== undefined) item.domainGroup = String(domainGroup).trim();
-    if (stockName !== undefined) {
-      item.stockName = String(stockName).trim();
-      if (!item.originalStockName) item.originalStockName = item.stockName;
+    const nextStockType = stockType !== undefined ? String(stockType).trim() : originalItem.stockType;
+    const nextDomainGroup =
+      domainGroup !== undefined
+        ? String(domainGroup).trim()
+        : originalItem.domainGroup || getDomainGroup(nextStockType);
+    const nextCategory =
+      category !== undefined ? String(category).trim() : originalItem.category || '';
+    const nextStockName =
+      stockName !== undefined ? String(stockName).trim() : originalItem.stockName;
+    const nextSpec =
+      specification !== undefined ? String(specification).trim() : originalItem.specification;
+    const nextImageUrl =
+      imageUrl !== undefined ? String(imageUrl).trim() : originalItem.imageUrl || '';
+
+    const identityChanged =
+      nextStockName !== originalItem.stockName ||
+      nextStockType !== originalItem.stockType ||
+      nextCategory !== (originalItem.category || '') ||
+      nextSpec !== (originalItem.specification || '');
+
+    // If multiple active locations share this InventoryItem and the admin renamed/edited its identity,
+    // split a dedicated InventoryItem for this allocation so other rooms stay untouched.
+    let item = originalItem;
+    const siblingCount = await InventoryAllocation.countDocuments({
+      inventoryItemId: originalItem._id,
+      status: { $ne: 'Archived' },
+    });
+
+    if (identityChanged && siblingCount > 1) {
+      item = await InventoryItem.create({
+        assetGroupId: originalItem.assetGroupId,
+        stockType: nextStockType,
+        domainGroup: nextDomainGroup,
+        category: nextCategory,
+        subCategory: originalItem.subCategory || '',
+        stockName: nextStockName,
+        originalStockName: originalItem.originalStockName || originalItem.stockName,
+        imageUrl: nextImageUrl,
+        specification: nextSpec,
+        quantity: allocation.quantity,
+        condition: condition !== undefined ? String(condition).trim() : allocation.condition,
+        remarks: remarks !== undefined ? String(remarks).trim() : allocation.remarks,
+        needsReview: !nextStockName,
+      });
+      allocation.inventoryItemId = item._id;
+    } else {
+      item.stockType = nextStockType;
+      item.domainGroup = nextDomainGroup;
+      item.category = nextCategory;
+      item.stockName = nextStockName;
+      if (!item.originalStockName) item.originalStockName = nextStockName;
+      item.specification = nextSpec;
+      item.imageUrl = nextImageUrl;
+      item.needsReview = !item.stockName;
     }
-    if (imageUrl !== undefined) {
-      item.imageUrl = String(imageUrl).trim();
-      if (item.imageUrl) {
-        const dName = normalizeStockName(item.stockName, item.stockType);
-        await AssetImage.findOneAndUpdate(
-          { kind: 'item', key: dName.toLowerCase() },
-          { kind: 'item', key: dName.toLowerCase(), label: dName, imageUrl: item.imageUrl },
-          { upsert: true, new: true }
-        );
-      }
+
+    if (item.imageUrl) {
+      const dName = normalizeStockName(item.stockName, item.stockType);
+      await AssetImage.findOneAndUpdate(
+        { kind: 'item', key: dName.toLowerCase() },
+        { kind: 'item', key: dName.toLowerCase(), label: dName, imageUrl: item.imageUrl },
+        { upsert: true, new: true }
+      );
     }
-    if (specification !== undefined) item.specification = String(specification).trim();
+
     if (condition !== undefined) {
       const cond = String(condition).trim();
       allocation.condition = cond;
@@ -396,10 +498,13 @@ exports.updateInventoryDetails = async (req, res, next) => {
       allocation.remarks = String(remarks).trim();
       item.remarks = String(remarks).trim();
     }
-    item.needsReview = !item.stockName;
 
     await item.save();
     await allocation.save();
+    await recalculateItemTotalQuantity(originalItem._id);
+    if (String(item._id) !== String(originalItem._id)) {
+      await recalculateItemTotalQuantity(item._id);
+    }
 
     await StockTransaction.create({
       inventoryItemId: item._id,
@@ -410,13 +515,14 @@ exports.updateInventoryDetails = async (req, res, next) => {
       previousQuantity: allocation.quantity,
       changeQuantity: 0,
       newQuantity: allocation.quantity,
-      reason: String(reason || 'Updated item specifications / condition / remarks').trim(),
+      reason: String(reason || 'Updated item details / name').trim(),
       performedBy: req.admin.email,
       performedById: req.admin._id,
       metadata: {
         previous: prevSnapshot,
         updated: {
           stockType: item.stockType,
+          category: item.category,
           stockName: item.stockName,
           specification: item.specification,
           condition: allocation.condition,

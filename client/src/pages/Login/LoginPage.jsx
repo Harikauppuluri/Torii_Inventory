@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { Lock, ArrowLeft } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
@@ -8,6 +8,8 @@ export default function LoginPage() {
   const { login } = useAuth();
   const { addToast } = useToast();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const redirectTarget = searchParams.get('redirect') || '';
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -19,12 +21,17 @@ export default function LoginPage() {
     setLoading(true);
     try {
       const user = await login(email, password);
+      const isAdminRole = ['admin', 'superadmin'].includes(user.role);
       addToast(
-        ['admin', 'superadmin'].includes(user.role)
+        isAdminRole
           ? 'Signed in to Administrator Mode'
           : `Signed in as ${user.name} (View-Only)`
       );
-      navigate('/');
+      if (isAdminRole && redirectTarget && redirectTarget.startsWith('/')) {
+        navigate(redirectTarget, { replace: true });
+      } else {
+        navigate('/', { replace: true });
+      }
     } catch (err) {
       setError(err.response?.data?.error || 'Invalid email or password.');
     } finally {

@@ -33,6 +33,7 @@ router.get('/dashboard', adminInventoryController.getAdminDashboard);
 
 // Inventory CRUD & Quantity Adjustments
 router.get('/inventory', adminInventoryController.getInventoryList);
+router.get('/inventory/:id', adminInventoryController.getInventoryItemById);
 router.post('/inventory', adminInventoryController.addInventory);
 router.put('/inventory/:id', adminInventoryController.updateInventoryDetails);
 router.patch('/inventory/:id/quantity', adminInventoryController.adjustQuantity);

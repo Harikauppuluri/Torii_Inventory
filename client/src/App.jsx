@@ -1,10 +1,11 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
 import MainLayout from './layouts/MainLayout';
 import DashboardPage from './pages/Dashboard/DashboardPage';
 import BlockOverviewPage from './pages/Blocks/BlockOverviewPage';
 import CategoryPage from './pages/Blocks/CategoryPage';
+import FloorSectionPage from './pages/Blocks/FloorSectionPage';
 import LocationInventoryPage from './pages/Locations/LocationInventoryPage';
 import StaffUsagePage from './pages/StaffUsage/StaffUsagePage';
 import AvailableStockPage from './pages/AvailableStock/AvailableStockPage';
@@ -14,9 +15,11 @@ import AdminInventoryPage from './pages/Admin/AdminInventoryPage';
 import AdminTransactionsPage from './pages/Admin/AdminTransactionsPage';
 import AdminReportsPage from './pages/Admin/AdminReportsPage';
 import AdminSettingsPage from './pages/Admin/AdminSettingsPage';
+import EditPortalPage from './pages/Admin/EditPortalPage';
 
 function ProtectedAdminRoute({ children }) {
   const { isAuthenticated, loading } = useAuth();
+  const location = useLocation();
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center text-sm text-slate-500">
@@ -25,7 +28,8 @@ function ProtectedAdminRoute({ children }) {
     );
   }
   if (!isAuthenticated) {
-    return <Navigate to="/login" replace />;
+    const target = encodeURIComponent(location.pathname + location.search);
+    return <Navigate to={`/login?redirect=${target}`} replace />;
   }
   return children;
 }
@@ -55,6 +59,14 @@ export default function App() {
               element={
                 <LayoutRoute>
                   <BlockOverviewPage />
+                </LayoutRoute>
+              }
+            />
+            <Route
+              path="/blocks/:blockId/section/:sectionSlug"
+              element={
+                <LayoutRoute>
+                  <FloorSectionPage />
                 </LayoutRoute>
               }
             />
@@ -143,6 +155,26 @@ export default function App() {
                 <ProtectedAdminRoute>
                   <LayoutRoute>
                     <AdminSettingsPage />
+                  </LayoutRoute>
+                </ProtectedAdminRoute>
+              }
+            />
+            <Route
+              path="/admin/edit/:allocationId"
+              element={
+                <ProtectedAdminRoute>
+                  <LayoutRoute>
+                    <EditPortalPage mode="item" />
+                  </LayoutRoute>
+                </ProtectedAdminRoute>
+              }
+            />
+            <Route
+              path="/admin/edit-section"
+              element={
+                <ProtectedAdminRoute>
+                  <LayoutRoute>
+                    <EditPortalPage mode="section" />
                   </LayoutRoute>
                 </ProtectedAdminRoute>
               }

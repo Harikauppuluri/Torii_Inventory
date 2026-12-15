@@ -12,6 +12,7 @@ const {
 const {
   normalizeStockName,
   normalizeStockType,
+  normalizeCategoryLabel,
   getDomainGroup,
   DOMAIN_GROUP_ORDER,
 } = require('../utils/displayNormalizer');
@@ -38,12 +39,14 @@ function resolveItemImage(itemDoc, displayName, domainGroup, lookup) {
 function consolidateFloorRows(rows = []) {
   const map = new Map();
   for (const r of rows) {
-    const key = `${r.displayType}||${r.displayName}`;
+    const key = `${r.displayType}||${r.displayCategory || ''}||${r.displayName}`;
     if (!map.has(key)) {
       map.set(key, {
         key,
         displayName: r.displayName,
         displayType: r.displayType,
+        displayCategory: r.displayCategory || '',
+        subCategory: r.subCategory || '',
         domainGroup: r.domainGroup || getDomainGroup(r.displayType),
         imageUrl: r.imageUrl || '',
         totalQuantity: 0,
@@ -269,12 +272,18 @@ exports.getBlockFloors = async (req, res, next) => {
       if (!floor.sections.has(loc.inventorySection)) {
         floor.sections.set(loc.inventorySection, {
           sectionName: loc.inventorySection,
+          slug: loc.inventorySection.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''),
           totalUnits: 0,
+          damagedUnits: 0,
+          availableUnits: 0,
           rooms: [],
+          items: [],
         });
       }
       const sec = floor.sections.get(loc.inventorySection);
       sec.totalUnits += m.total;
+      sec.damagedUnits += m.damaged;
+      sec.availableUnits += m.available;
       sec.rooms.push({
         locationId: loc._id,
         roomName: loc.roomName,
@@ -297,8 +306,11 @@ exports.getBlockFloors = async (req, res, next) => {
       const staffCabin = isStaffCabinRoom(loc.roomName);
       const rawName = alloc.inventoryItemId?.stockName || '';
       const rawType = alloc.inventoryItemId?.stockType || '';
+      const rawCategory = alloc.inventoryItemId?.category || '';
+      const rawSubCategory = alloc.inventoryItemId?.subCategory || '';
       const displayName = normalizeStockName(rawName, rawType);
       const displayType = normalizeStockType(rawType);
+      const displayCategory = normalizeCategoryLabel(rawCategory);
       const domainGroup = alloc.inventoryItemId?.domainGroup || getDomainGroup(rawType);
       const imageUrl = resolveItemImage(
         alloc.inventoryItemId,
@@ -318,6 +330,9 @@ exports.getBlockFloors = async (req, res, next) => {
         isStaffCabin: staffCabin,
         stockName: rawName,
         stockType: rawType,
+        category: rawCategory,
+        subCategory: rawSubCategory,
+        displayCategory,
         displayName,
         displayType,
         domainGroup,
@@ -330,6 +345,10 @@ exports.getBlockFloors = async (req, res, next) => {
       };
 
       floor.items.push(row);
+      const secObj = floor.sections.get(loc.inventorySection);
+      if (secObj) {
+        secObj.items.push(row);
+      }
       if (staffCabin) {
         floor.staffItems.push(row);
       }
@@ -341,21 +360,41 @@ exports.getBlockFloors = async (req, res, next) => {
     res.json({
       blockName,
       categoryImages: imgLookup.categoryImages,
-      floors: Array.from(floorsMap.values()).map((f) => ({
-        floorName: f.floorName,
-        totalUnits: f.totalUnits,
-        issuedUnits: f.issuedUnits,
-        availableUnits: f.availableUnits,
-        damagedUnits: f.damagedUnits,
-        staffCabinUnits: f.staffCabinUnits,
-        stockTypes: Array.from(f.stockTypes).sort(),
-        domainGroupOrder: DOMAIN_GROUP_ORDER,
-        sections: Array.from(f.sections.values()),
-        items: f.items.map((it, idx) => ({ ...it, serialNumber: idx + 1 })),
-        staffItems: f.staffItems.map((it, idx) => ({ ...it, serialNumber: idx + 1 })),
-        consolidatedItems: consolidateFloorRows(f.items),
-        consolidatedStaffItems: consolidateFloorRows(f.staffItems),
-      })),
+      floors: Array.from(floorsMap.values()).map((f) => {
+        const sectionsList = Array.from(f.sections.values()).map((sec) => ({
+          sectionName: sec.sectionName,
+          slug: sec.slug,
+          totalUnits: sec.totalUnits,
+          damagedUnits: sec.damagedUnits,
+          availableUnits: sec.availableUnits,
+          rooms: sec.rooms,
+          items: sec.items.map((it, idx) => ({ ...it, serialNumber: idx + 1 })),
+          consolidatedItems: consolidateFloorRows(sec.items),
+        }));
+
+        const hasFourSectionLayout =
+          (blockName === 'Torii Block' || blockName === 'Examination Block') &&
+          sectionsList.some(
+            (s) => s.sectionName === 'Staff' || /Examination Block/i.test(s.sectionName)
+          );
+
+        return {
+          floorName: f.floorName,
+          hasFourSectionLayout,
+          totalUnits: f.totalUnits,
+          issuedUnits: f.issuedUnits,
+          availableUnits: f.availableUnits,
+          damagedUnits: f.damagedUnits,
+          staffCabinUnits: f.staffCabinUnits,
+          stockTypes: Array.from(f.stockTypes).sort(),
+          domainGroupOrder: DOMAIN_GROUP_ORDER,
+          sections: sectionsList,
+          items: f.items.map((it, idx) => ({ ...it, serialNumber: idx + 1 })),
+          staffItems: f.staffItems.map((it, idx) => ({ ...it, serialNumber: idx + 1 })),
+          consolidatedItems: consolidateFloorRows(f.items),
+          consolidatedStaffItems: consolidateFloorRows(f.staffItems),
+        };
+      }),
     });
   } catch (err) {
     next(err);

@@ -14,6 +14,16 @@ const inventoryItemSchema = new mongoose.Schema(
       trim: true,
       index: true,
     },
+    category: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    subCategory: {
+      type: String,
+      trim: true,
+      default: '',
+    },
     domainGroup: {
       type: String,
       trim: true,

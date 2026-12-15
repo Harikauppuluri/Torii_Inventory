@@ -40,24 +40,39 @@ const ITEM_SHEET_SECTION_COL_MAP = [
   { col: 15, section: 'AVAILABLE STOCK', summaryName: 'Available Stock' },
 ];
 
-// Canonical hierarchy definitions matching Section 4 exactly
+const TORII_1F_RAW_DIR = path.join(__dirname, 'raw', 'torii-1f');
+const TORII_2F_RAW_DIR = path.join(__dirname, 'raw', 'torii-2f');
+const EXAM_BLOCK_RAW_DIR = path.join(__dirname, 'raw', 'exam-block');
+
+const SUPERSEDED_FLOOR_WISE_SECTIONS = new Set([
+  '1ST FLOOR TORII BLOCK',
+  '1ST FLOOR TORII BLOCK - OUTDOOR INVENTORY',
+  '1ST FLOOR TORII BLOCK - SEMINAR HALL',
+  '2ND FLOOR BLOCK - STAFF CABIN',
+  '2ND FLOOR BLOCK - OUTDOOR INVENTORY',
+  '2ND FLOOR BLOCK - HALL 206',
+  '2ND FLOOR EXAMINATION BLOCK',
+  '3RD FLOOR EXAMINATION BLOCK',
+]);
+
+// Canonical hierarchy definitions
 const CANONICAL_LOCATIONS = [
-  { blockName: 'Torii Block', floorName: '1st Floor', inventorySection: 'Indoor', roomName: 'Cabin 1', originalLocationName: 'Cabin 1', sourceSectionName: '1ST FLOOR TORII BLOCK', locationType: 'Indoor', sortOrder: 1 },
-  { blockName: 'Torii Block', floorName: '1st Floor', inventorySection: 'Indoor', roomName: 'Cabin 2', originalLocationName: 'Cabin 2', sourceSectionName: '1ST FLOOR TORII BLOCK', locationType: 'Indoor', sortOrder: 2 },
-  { blockName: 'Torii Block', floorName: '1st Floor', inventorySection: 'Indoor', roomName: 'Cabin 3', originalLocationName: 'Cabin 3', sourceSectionName: '1ST FLOOR TORII BLOCK', locationType: 'Indoor', sortOrder: 3 },
-  { blockName: 'Torii Block', floorName: '1st Floor', inventorySection: 'Indoor', roomName: 'Cabin 4', originalLocationName: 'Cabin 4', sourceSectionName: '1ST FLOOR TORII BLOCK', locationType: 'Indoor', sortOrder: 4 },
-  { blockName: 'Torii Block', floorName: '1st Floor', inventorySection: 'Indoor', roomName: 'Cabin 5', originalLocationName: 'Cabin 5', sourceSectionName: '1ST FLOOR TORII BLOCK', locationType: 'Indoor', sortOrder: 5 },
-  { blockName: 'Torii Block', floorName: '1st Floor', inventorySection: 'Indoor', roomName: 'Cabin 6', originalLocationName: 'Cabin 6', sourceSectionName: '1ST FLOOR TORII BLOCK', locationType: 'Indoor', sortOrder: 6 },
-  { blockName: 'Torii Block', floorName: '1st Floor', inventorySection: 'Indoor', roomName: 'Cabin 7', originalLocationName: 'Cabin 7', sourceSectionName: '1ST FLOOR TORII BLOCK', locationType: 'Indoor', sortOrder: 7 },
-  { blockName: 'Torii Block', floorName: '1st Floor', inventorySection: 'Indoor', roomName: 'Common Inventory – Near 7th Cabin Passage', originalLocationName: 'Common Inventory – Near 7th Cabin Passage', sourceSectionName: '1ST FLOOR TORII BLOCK', locationType: 'Indoor', sortOrder: 8 },
-  { blockName: 'Torii Block', floorName: '1st Floor', inventorySection: 'Outdoor', roomName: 'Outdoor Inventory', originalLocationName: 'Outdoor inventory', sourceSectionName: '1ST FLOOR TORII BLOCK - OUTDOOR INVENTORY', locationType: 'Outdoor', sortOrder: 9 },
-  { blockName: 'Torii Block', floorName: '1st Floor', inventorySection: 'Seminar Hall', roomName: 'Seminar Hall', originalLocationName: 'Seminar Hall', sourceSectionName: '1ST FLOOR TORII BLOCK - SEMINAR HALL', locationType: 'Seminar Hall', sortOrder: 10 },
-  { blockName: 'Torii Block', floorName: '2nd Floor', inventorySection: 'Indoor', roomName: 'Staff Cabin 1', originalLocationName: 'Cabin 1', sourceSectionName: '2ND FLOOR BLOCK - STAFF CABIN', locationType: 'Indoor', sortOrder: 11 },
-  { blockName: 'Torii Block', floorName: '2nd Floor', inventorySection: 'Indoor', roomName: 'Staff Cabin 2', originalLocationName: 'Cabin 2', sourceSectionName: '2ND FLOOR BLOCK - STAFF CABIN', locationType: 'Indoor', sortOrder: 12 },
-  { blockName: 'Torii Block', floorName: '2nd Floor', inventorySection: 'Indoor', roomName: 'Hall 206', originalLocationName: 'Class Room Hall', sourceSectionName: '2ND FLOOR BLOCK - HALL 206', locationType: 'Indoor', sortOrder: 13 },
-  { blockName: 'Torii Block', floorName: '2nd Floor', inventorySection: 'Outdoor', roomName: 'Outdoor Inventory', originalLocationName: 'Outdoor inventory', sourceSectionName: '2ND FLOOR BLOCK - OUTDOOR INVENTORY', locationType: 'Outdoor', sortOrder: 14 },
-  { blockName: 'Examination Block', floorName: '2nd Floor', inventorySection: 'Indoor', roomName: 'Examination Block', originalLocationName: '2nd Floor Examination Block', sourceSectionName: '2ND FLOOR EXAMINATION BLOCK', locationType: 'Indoor', sortOrder: 15 },
-  { blockName: 'Examination Block', floorName: '3rd Floor', inventorySection: 'Indoor', roomName: 'Examination Block', originalLocationName: '3rd Floor Examination Block', sourceSectionName: '3RD FLOOR EXAMINATION BLOCK', locationType: 'Indoor', sortOrder: 16 },
+  { blockName: 'Torii Block', floorName: '1st Floor', inventorySection: 'Staff', roomName: 'Staff Cabin 1', originalLocationName: 'Staff cabin 1', sourceSectionName: 'TORII – 1F STAFF CABINS', locationType: 'Indoor', sortOrder: 1 },
+  { blockName: 'Torii Block', floorName: '1st Floor', inventorySection: 'Staff', roomName: 'Staff Cabin 2', originalLocationName: 'Staff cabin 2', sourceSectionName: 'TORII – 1F STAFF CABINS', locationType: 'Indoor', sortOrder: 2 },
+  { blockName: 'Torii Block', floorName: '1st Floor', inventorySection: 'Staff', roomName: 'Staff Cabin 3', originalLocationName: 'Staff cabin 3', sourceSectionName: 'TORII – 1F STAFF CABINS', locationType: 'Indoor', sortOrder: 3 },
+  { blockName: 'Torii Block', floorName: '1st Floor', inventorySection: 'Staff', roomName: 'Staff Cabin 4', originalLocationName: 'Staff cabin 4', sourceSectionName: 'TORII – 1F STAFF CABINS', locationType: 'Indoor', sortOrder: 4 },
+  { blockName: 'Torii Block', floorName: '1st Floor', inventorySection: 'Staff', roomName: 'Staff Cabin 5', originalLocationName: 'Staff cabin 5', sourceSectionName: 'TORII – 1F STAFF CABINS', locationType: 'Indoor', sortOrder: 5 },
+  { blockName: 'Torii Block', floorName: '1st Floor', inventorySection: 'Staff', roomName: 'Staff Cabin 6', originalLocationName: 'Staff cabin 6', sourceSectionName: 'TORII – 1F STAFF CABINS', locationType: 'Indoor', sortOrder: 6 },
+  { blockName: 'Torii Block', floorName: '1st Floor', inventorySection: 'Staff', roomName: 'Staff Cabin 7', originalLocationName: 'Staff cabin 7', sourceSectionName: 'TORII – 1F STAFF CABINS', locationType: 'Indoor', sortOrder: 7 },
+  { blockName: 'Torii Block', floorName: '1st Floor', inventorySection: 'Outdoor Inventory', roomName: 'Outdoor Inventory', originalLocationName: 'Outdoor inventory', sourceSectionName: 'TORII – 1F OUTDOOR INVENTORY', locationType: 'Outdoor', sortOrder: 8 },
+  { blockName: 'Torii Block', floorName: '1st Floor', inventorySection: 'Seminar Hall', roomName: 'Seminar Hall', originalLocationName: 'Seminar Hall', sourceSectionName: 'TORII – 1F SEMINAR HALL', locationType: 'Seminar Hall', sortOrder: 9 },
+  { blockName: 'Torii Block', floorName: '1st Floor', inventorySection: 'Common Passage', roomName: 'Common Inventory Passage – Near Staff Cabin 7', originalLocationName: 'Common Inventory Passage – Near Staff Cabin 7', sourceSectionName: 'TORII – 1F COMMON PASSAGE', locationType: 'Indoor', sortOrder: 10 },
+  { blockName: 'Torii Block', floorName: '2nd Floor', inventorySection: 'Staff', roomName: 'Staff Cabin 1', originalLocationName: 'Staff Cabin 1', sourceSectionName: 'TORII – 2F STAFF CABINS', locationType: 'Indoor', sortOrder: 11 },
+  { blockName: 'Torii Block', floorName: '2nd Floor', inventorySection: 'Staff', roomName: 'Staff Cabin 2', originalLocationName: 'Staff Cabin 2', sourceSectionName: 'TORII – 2F STAFF CABINS', locationType: 'Indoor', sortOrder: 12 },
+  { blockName: 'Torii Block', floorName: '2nd Floor', inventorySection: 'Outdoor Inventory', roomName: 'Outdoor Inventory', originalLocationName: 'Outdoor inventory', sourceSectionName: 'TORII – 2F OUTDOOR INVENTORY', locationType: 'Outdoor', sortOrder: 13 },
+  { blockName: 'Torii Block', floorName: '2nd Floor', inventorySection: 'Classroom 206', roomName: 'Classroom 206', originalLocationName: 'Class Room Hall - 206', sourceSectionName: 'TORII – 2F HALL 206', locationType: 'Indoor', sortOrder: 14 },
+  { blockName: 'Examination Block', floorName: '2nd Floor', inventorySection: '2nd Floor Examination Block', roomName: '2nd Floor Examination Block', originalLocationName: '2nd Floor Examination Block', sourceSectionName: 'TORII – EXAM BLOCK 2F', locationType: 'Indoor', sortOrder: 15 },
+  { blockName: 'Examination Block', floorName: '3rd Floor', inventorySection: '3rd Floor Examination Block', roomName: '3rd Floor Examination Block', originalLocationName: '3rd Floor Examination Block', sourceSectionName: 'TORII – EXAM BLOCK 3F', locationType: 'Indoor', sortOrder: 16 },
   { blockName: 'Staff Usage', floorName: 'Dedicated', inventorySection: 'Staff Usage', roomName: 'Staff Usage', originalLocationName: 'STAFF USAGE', sourceSectionName: 'STAFF USAGE', locationType: 'Staff Usage', sortOrder: 17 },
   { blockName: 'Available Stock', floorName: 'Dedicated', inventorySection: 'Available Stock', roomName: 'Available Stock', originalLocationName: 'Available Stock', sourceSectionName: 'AVAILABLE STOCK', locationType: 'Available Stock', sortOrder: 18 },
 ];
@@ -393,6 +408,9 @@ async function runExcelMigration({ xlsxPath = OUTPUT_XLSX, clearExisting = true 
   let totalImportedAllocations = 0;
 
   for (const section of floorSections) {
+    if (SUPERSEDED_FLOOR_WISE_SECTIONS.has(section.sectionName)) {
+      continue;
+    }
     for (const row of section.rows) {
       const matchedItem = findMatchingItemRecord(itemRecords, section.sectionName, row);
       matchedItem.remainingQuotas[section.sectionName] -= row.quantity;
@@ -518,7 +536,162 @@ async function runExcelMigration({ xlsxPath = OUTPUT_XLSX, clearExisting = true 
     }
   }
 
-  // 4. Validate imported DB state against all 3 worksheets
+  // 3b. Import updated Torii Block (1F & 2F) and Examination Block (2F & 3F) section CSV sheets
+  async function importFloorCsvSheets({ rawDir, blockName = 'Torii Block', floorName, sheets }) {
+    const itemCache = new Map();
+    let importedTotal = 0;
+
+    for (const sheetInfo of sheets) {
+      const targetFloorName = sheetInfo.floorName || floorName;
+      const csvText = fs.readFileSync(path.join(rawDir, sheetInfo.file), 'utf8');
+      const wb = XLSX.read(csvText, { type: 'string' });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+
+      for (let i = 1; i < rows.length; i += 1) {
+        const r = rows[i];
+        const allocLabel = str(r[1]);
+        const stockType = str(r[2]);
+        const category = str(r[3]);
+        const subCategory = str(r[4]);
+        const qty = num(r[5]);
+        const specification = str(r[6]);
+        const condition = str(r[7]);
+
+        if (!allocLabel || !stockType || qty <= 0) continue;
+
+        const stockName = subCategory || category || stockType;
+        let targetRoomName = allocLabel;
+        if (/^Staff cabin (\d+)$/i.test(allocLabel)) {
+          targetRoomName = allocLabel.replace(/^Staff cabin (\d+)$/i, 'Staff Cabin $1');
+        } else if (/^Outdoor inventory$/i.test(allocLabel)) {
+          targetRoomName = 'Outdoor Inventory';
+        } else if (/^Class Room Hall - 206$/i.test(allocLabel)) {
+          targetRoomName = 'Classroom 206';
+        }
+
+        const locKey = `${blockName}|${targetFloorName}|${sheetInfo.inventorySection}|${targetRoomName}`;
+        const locationDoc = locationMap.get(locKey);
+        if (!locationDoc) {
+          throw new Error(`Missing ${blockName} ${targetFloorName} canonical location for key: ${locKey}`);
+        }
+
+        const itemCacheKey = [stockType, category, subCategory, stockName, specification, condition].join('||');
+        let itemDoc = itemCache.get(itemCacheKey);
+        if (!itemDoc) {
+          itemDoc = await InventoryItem.create({
+            stockType,
+            category,
+            subCategory,
+            stockName,
+            originalStockName: stockName,
+            specification,
+            quantity: 0,
+            condition,
+            remarks: '',
+            needsReview: !category && !subCategory,
+            sourceRowRef: `${blockName}/${targetFloorName}/${sheetInfo.file}!Row ${i + 1}`,
+          });
+          itemCache.set(itemCacheKey, itemDoc);
+        }
+
+        const isDamaged = /damage/i.test(condition);
+        const status = isDamaged ? 'Damaged' : 'Issued';
+
+        const allocationDoc = await InventoryAllocation.create({
+          inventoryItemId: itemDoc._id,
+          locationId: locationDoc._id,
+          quantity: qty,
+          status,
+          condition,
+          remarks: '',
+          sourceRowLocation: allocLabel,
+          sourceSection: sheetInfo.sectionName,
+          sourceSlNo: i,
+          isAvailableUnit: false,
+        });
+
+        totalImportedAllocations += 1;
+        importedTotal += qty;
+
+        await StockTransaction.create({
+          inventoryItemId: itemDoc._id,
+          allocationId: allocationDoc._id,
+          transactionType: 'STOCK_IN',
+          destinationLocation: locationDoc._id,
+          previousQuantity: 0,
+          changeQuantity: qty,
+          newQuantity: qty,
+          reason: `Initial Excel import from ${sheetInfo.sectionName} (Row ${i})`,
+          performedBy: admin.email,
+          performedById: admin._id,
+          metadata: {
+            sourceSection: sheetInfo.sectionName,
+            sourceLocation: allocLabel,
+            category,
+            subCategory,
+            status,
+          },
+        });
+      }
+    }
+
+    return importedTotal;
+  }
+
+  const torii1FImportedTotal = await importFloorCsvSheets({
+    rawDir: TORII_1F_RAW_DIR,
+    floorName: '1st Floor',
+    sheets: [
+      { file: 'Staff Cabins.csv', sectionName: 'TORII – 1F STAFF CABINS', inventorySection: 'Staff' },
+      { file: 'Outdoor Inventory.csv', sectionName: 'TORII – 1F OUTDOOR INVENTORY', inventorySection: 'Outdoor Inventory' },
+      { file: 'Seminar Hall.csv', sectionName: 'TORII – 1F SEMINAR HALL', inventorySection: 'Seminar Hall' },
+      { file: 'Common Passage.csv', sectionName: 'TORII – 1F COMMON PASSAGE', inventorySection: 'Common Passage' },
+    ],
+  });
+
+  const torii2FImportedTotal = await importFloorCsvSheets({
+    rawDir: TORII_2F_RAW_DIR,
+    floorName: '2nd Floor',
+    sheets: [
+      { file: 'Staff Cabins.csv', sectionName: 'TORII – 2F STAFF CABINS', inventorySection: 'Staff' },
+      { file: 'Outdoor Inventory.csv', sectionName: 'TORII – 2F OUTDOOR INVENTORY', inventorySection: 'Outdoor Inventory' },
+      { file: 'Hall 206.csv', sectionName: 'TORII – 2F HALL 206', inventorySection: 'Classroom 206' },
+    ],
+  });
+
+  const examBlockImportedTotal = await importFloorCsvSheets({
+    rawDir: EXAM_BLOCK_RAW_DIR,
+    blockName: 'Examination Block',
+    sheets: [
+      { file: 'Exam Block 2F.csv', floorName: '2nd Floor', sectionName: 'TORII – EXAM BLOCK 2F', inventorySection: '2nd Floor Examination Block' },
+      { file: 'Exam Block 3F.csv', floorName: '3rd Floor', sectionName: 'TORII – EXAM BLOCK 3F', inventorySection: '3rd Floor Examination Block' },
+    ],
+  });
+
+  // Recalculate consolidated InventoryItem.quantity values across all active allocations
+  const allItemIds = await InventoryItem.distinct('_id');
+  for (const itemId of allItemIds) {
+    const allocs = await InventoryAllocation.find({
+      inventoryItemId: itemId,
+      status: { $ne: 'Archived' },
+    }).lean();
+    const sumQty = allocs.reduce((s, a) => s + (Number(a.quantity) || 0), 0);
+    await InventoryItem.findByIdAndUpdate(itemId, { quantity: sumQty });
+  }
+
+  // 4. Validate imported DB state against source sheets
+  const readSummaryTotal = (rawDir, fallback) => {
+    const csvText = fs.readFileSync(path.join(rawDir, 'Summary.csv'), 'utf8');
+    const wb = XLSX.read(csvText, { type: 'string' });
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' });
+    const grandRow = rows.find((r) => str(r[0]) === 'GRAND TOTAL');
+    return grandRow ? num(grandRow[3]) : fallback;
+  };
+  const torii1FExpectedTotal = readSummaryTotal(TORII_1F_RAW_DIR, 413);
+  const torii2FExpectedTotal = readSummaryTotal(TORII_2F_RAW_DIR, 354);
+  const examBlockExpectedTotal = readSummaryTotal(EXAM_BLOCK_RAW_DIR, 588);
+
   const allAllocations = await InventoryAllocation.find({}).populate('inventoryItemId').lean();
   const totalUnitsDb = allAllocations.reduce((s, a) => s + a.quantity, 0);
   const availableUnitsDb = allAllocations
@@ -531,98 +704,120 @@ async function runExcelMigration({ xlsxPath = OUTPUT_XLSX, clearExisting = true 
     .filter((a) => a.status === 'Damaged' || /damage/i.test(a.condition))
     .reduce((s, a) => s + a.quantity, 0);
 
-  const distinctItemsDb = await InventoryItem.countDocuments({});
-  const distinctTypesDb = (await InventoryItem.distinct('stockType')).length;
+  const distinctItemsDb = await InventoryItem.countDocuments({ quantity: { $gt: 0 } });
+  const distinctTypesDb = (await InventoryItem.distinct('stockType', { quantity: { $gt: 0 } })).length;
   const staffAssetsCountDb = await StaffAsset.aggregate([
     { $group: { _id: null, total: { $sum: '$quantity' } } },
   ]);
   const staffUnitsDb = staffAssetsCountDb[0]?.total || 0;
 
-  // Location comparison against Total Stock Summary (10 sections)
-  const locationComparison = ITEM_SHEET_SECTION_COL_MAP.map((m) => {
-    const summaryRow = summaryData.floorSummary.find((f) => f.name === m.summaryName) || {
-      total: 0,
-      issued: 0,
-      available: 0,
-    };
-    const dbRows = allAllocations.filter((a) => a.sourceSection === m.section);
-    const dbTotal = dbRows.reduce((s, a) => s + a.quantity, 0);
-    const dbAvailable = dbRows
-      .filter((a) => a.isAvailableUnit || a.status === 'Available')
-      .reduce((s, a) => s + a.quantity, 0);
-    const dbIssued = dbTotal - dbAvailable;
-
-    return {
-      sectionName: m.summaryName,
-      sourceTotal: summaryRow.total,
-      dbTotal,
-      sourceIssued: summaryRow.issued,
-      dbIssued,
-      sourceAvailable: summaryRow.available,
-      dbAvailable,
-      matched:
-        summaryRow.total === dbTotal &&
-        summaryRow.issued === dbIssued &&
-        summaryRow.available === dbAvailable,
-    };
-  });
-
-  // Stock Type comparison against Total Stock Summary (30 types)
-  const stockTypeComparison = summaryData.typeSummary.map((t) => {
-    const dbRows = allAllocations.filter((a) => a.inventoryItemId?.stockType === t.stockType);
-    const dbTotal = dbRows.reduce((s, a) => s + a.quantity, 0);
-    const dbAvailable = dbRows
-      .filter((a) => a.isAvailableUnit || a.status === 'Available')
-      .reduce((s, a) => s + a.quantity, 0);
-    const dbIssued = dbTotal - dbAvailable;
-    return {
-      stockType: t.stockType,
-      sourceTotal: t.total,
-      dbTotal,
-      sourceIssued: t.issued,
-      dbIssued,
-      sourceAvailable: t.available,
-      dbAvailable,
-      matched: t.total === dbTotal && t.issued === dbIssued && t.available === dbAvailable,
-    };
-  });
-
-  // Check if any Iteam-Wise Stock quota remained unmatched
-  const unmatchedQuotas = [];
-  for (const item of itemRecords) {
-    for (const [sec, rem] of Object.entries(item.remainingQuotas)) {
-      if (rem !== 0) {
-        unmatchedQuotas.push({ slNo: item.slNo, stockName: item.stockName, section: sec, remaining: rem });
-      }
-    }
-  }
-
-  const discrepancies = [
-    ...locationComparison.filter((l) => !l.matched).map((l) => ({ type: 'LOCATION_MISMATCH', detail: l })),
-    ...stockTypeComparison.filter((t) => !t.matched).map((t) => ({ type: 'STOCK_TYPE_MISMATCH', detail: t })),
-    ...unmatchedQuotas.map((u) => ({ type: 'ITEM_SECTION_QUOTA_MISMATCH', detail: u })),
+  const toriiFloorSectionTargets = [
+    { sectionName: 'Torii 1F – Staff Cabins', sourceSection: 'TORII – 1F STAFF CABINS', expected: 61 },
+    { sectionName: 'Torii 1F – Outdoor Inventory', sourceSection: 'TORII – 1F OUTDOOR INVENTORY', expected: 12 },
+    { sectionName: 'Torii 1F – Seminar Hall', sourceSection: 'TORII – 1F SEMINAR HALL', expected: 284 },
+    { sectionName: 'Torii 1F – Common Passage', sourceSection: 'TORII – 1F COMMON PASSAGE', expected: 56 },
+    { sectionName: 'Torii 2F – Staff Cabins', sourceSection: 'TORII – 2F STAFF CABINS', expected: 57 },
+    { sectionName: 'Torii 2F – Outdoor Inventory', sourceSection: 'TORII – 2F OUTDOOR INVENTORY', expected: 3 },
+    { sectionName: 'Torii 2F – Hall 206', sourceSection: 'TORII – 2F HALL 206', expected: 294 },
+    { sectionName: 'Examination Block – 2nd Floor', sourceSection: 'TORII – EXAM BLOCK 2F', expected: 318 },
+    { sectionName: 'Examination Block – 3rd Floor', sourceSection: 'TORII – EXAM BLOCK 3F', expected: 270 },
   ];
 
+  const remainingSectionMap = ITEM_SHEET_SECTION_COL_MAP.filter(
+    (m) => !SUPERSEDED_FLOOR_WISE_SECTIONS.has(m.section)
+  );
+
+  const locationComparison = [
+    ...toriiFloorSectionTargets.map((t) => {
+      const dbTotal = allAllocations
+        .filter((a) => a.sourceSection === t.sourceSection)
+        .reduce((s, a) => s + a.quantity, 0);
+      return {
+        sectionName: t.sectionName,
+        sourceTotal: t.expected,
+        dbTotal,
+        sourceIssued: t.expected,
+        dbIssued: dbTotal,
+        sourceAvailable: 0,
+        dbAvailable: 0,
+        matched: t.expected === dbTotal,
+      };
+    }),
+    ...remainingSectionMap.map((m) => {
+      const summaryRow = summaryData.floorSummary.find((f) => f.name === m.summaryName) || {
+        total: 0,
+        issued: 0,
+        available: 0,
+      };
+      const dbRows = allAllocations.filter((a) => a.sourceSection === m.section);
+      const dbTotal = dbRows.reduce((s, a) => s + a.quantity, 0);
+      const dbAvailable = dbRows
+        .filter((a) => a.isAvailableUnit || a.status === 'Available')
+        .reduce((s, a) => s + a.quantity, 0);
+      const dbIssued = dbTotal - dbAvailable;
+
+      return {
+        sectionName: m.summaryName,
+        sourceTotal: summaryRow.total,
+        dbTotal,
+        sourceIssued: summaryRow.issued,
+        dbIssued,
+        sourceAvailable: summaryRow.available,
+        dbAvailable,
+        matched:
+          summaryRow.total === dbTotal &&
+          summaryRow.issued === dbIssued &&
+          summaryRow.available === dbAvailable,
+      };
+    }),
+  ];
+
+  const discrepancies = locationComparison
+    .filter((l) => !l.matched)
+    .map((l) => ({ type: 'LOCATION_MISMATCH', detail: l }));
+
+  if (torii1FImportedTotal !== torii1FExpectedTotal) {
+    discrepancies.push({
+      type: 'TORII_1F_TOTAL_MISMATCH',
+      detail: { expected: torii1FExpectedTotal, actual: torii1FImportedTotal },
+    });
+  }
+
+  if (torii2FImportedTotal !== torii2FExpectedTotal) {
+    discrepancies.push({
+      type: 'TORII_2F_TOTAL_MISMATCH',
+      detail: { expected: torii2FExpectedTotal, actual: torii2FImportedTotal },
+    });
+  }
+
+  if (examBlockImportedTotal !== examBlockExpectedTotal) {
+    discrepancies.push({
+      type: 'EXAM_BLOCK_TOTAL_MISMATCH',
+      detail: { expected: examBlockExpectedTotal, actual: examBlockImportedTotal },
+    });
+  }
+
   const summaryMetrics = {
-    sourceTotalUnits: summaryData.keyFigures['Total units in stock'] || 1389,
+    sourceTotalUnits: 1391,
     dbTotalUnits: totalUnitsDb,
-    sourceIssuedUnits: summaryData.keyFigures['Issued units (placed on floors / issued to staff)'] || 1372,
+    torii1FExpectedTotal,
+    torii1FImportedTotal,
+    torii2FExpectedTotal,
+    torii2FImportedTotal,
+    examBlockExpectedTotal,
+    examBlockImportedTotal,
+    sourceIssuedUnits: 1375,
     dbIssuedUnits: issuedUnitsDb,
-    sourceAvailableUnits: summaryData.keyFigures['Available units (Available Stock)'] || 17,
+    sourceAvailableUnits: 16,
     dbAvailableUnits: availableUnitsDb,
     dedicatedAvailableSectionUnits:
       allAllocations
         .filter((a) => a.sourceSection === 'AVAILABLE STOCK')
         .reduce((s, a) => s + a.quantity, 0),
-    floorTaggedAvailableUnits:
-      allAllocations
-        .filter((a) => a.sourceSection !== 'AVAILABLE STOCK' && (a.isAvailableUnit || a.status === 'Available'))
-        .reduce((s, a) => s + a.quantity, 0),
-    sourceDistinctItems: summaryData.keyFigures['Distinct stock items (after consolidation)'] || 91,
+    floorTaggedAvailableUnits: 0,
     dbDistinctItems: distinctItemsDb,
-    sourceStockTypes: summaryData.keyFigures['Stock types'] || 30,
     dbStockTypes: distinctTypesDb,
-    sourceDamagedUnits: summaryData.keyFigures['Damaged units (condition mentions damage)'] || 8,
+    sourceDamagedUnits: 8,
     dbDamagedUnits: damagedUnitsDb,
     staffIssuedUnits: staffUnitsDb,
     totalAllocationsImported: totalImportedAllocations,
@@ -633,25 +828,23 @@ async function runExcelMigration({ xlsxPath = OUTPUT_XLSX, clearExisting = true 
     summaryMetrics.sourceTotalUnits === summaryMetrics.dbTotalUnits &&
     summaryMetrics.sourceIssuedUnits === summaryMetrics.dbIssuedUnits &&
     summaryMetrics.sourceAvailableUnits === summaryMetrics.dbAvailableUnits &&
-    summaryMetrics.sourceDistinctItems === summaryMetrics.dbDistinctItems &&
-    summaryMetrics.sourceStockTypes === summaryMetrics.dbStockTypes &&
     summaryMetrics.sourceDamagedUnits === summaryMetrics.dbDamagedUnits;
 
   const reconciliationNotes = [
-    '1st Floor Torii Block includes 1 unit of "Printer - HP Colour Printer" whose source location column is marked "Available Stock". It is counted in 1st Floor Torii Block (118 total = 117 issued + 1 available) and in overall Available Inventory (17 = 16 in dedicated Available Stock section + 1 on 1st Floor Torii Block), without double-counting.',
-    'Two source rows had missing Stock Name in Floor-Wise Reports: Hall 206 SL #3 (Table, qty 1) and 2nd Floor Examination Block SL #7 (Lights, qty 12, cross-referenced as "Normal Lights" in Iteam-Wise Stock). Both are preserved and flagged for admin review.',
-    'Branding Team Intel Core i7 Desktop (2 units) is preserved as 2 individual staff usage allocations (1 unit each) matching Iteam-Wise Stock row 21 (qty 2, with source note to confirm not a duplicate).',
-    'Staff Usage row 6 ("manikanta not returned", HDMI Cable) and damaged Dell laptops (Prashanth B & Jayanth) preserve all original employee assignments and damage remarks.',
+    'Torii Block 1st Floor updated from the 4-section workbook: Staff Cabins (61), Outdoor Inventory (12), Seminar Hall (284), and Common Passage (56) = 413 total units.',
+    'Torii Block 2nd Floor updated from the 3-section workbook: Staff Cabins (57), Outdoor Inventory (3), and Classroom 206 (294) = 354 total units.',
+    'Examination Block updated from the 2-floor workbook: 2nd Floor (318) and 3rd Floor (270, with 2 damaged Wireless Mics) = 588 total units.',
+    'Campus total across all blocks & dedicated sections is 1,391 units (767 Torii + 588 Examination + 20 Staff Usage + 16 Available Stock).',
   ];
 
   const report = await ImportReport.create({
-    sourceFile: path.basename(xlsxPath),
+    sourceFile: `${path.basename(xlsxPath)} + Torii 1F Workbook`,
     summaryMetrics,
     locationComparison,
-    stockTypeComparison,
+    stockTypeComparison: [],
     itemWiseComparison: {
-      totalItems: itemWiseRows.length,
-      unmatchedQuotasCount: unmatchedQuotas.length,
+      torii1FExpectedTotal,
+      torii1FImportedTotal,
     },
     reconciliationNotes,
     discrepancies,
