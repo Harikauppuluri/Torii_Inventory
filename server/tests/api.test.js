@@ -453,3 +453,98 @@ test('16. Examination Block 2nd Floor & 3rd Floor use section layout with Edit P
   assert.equal(floor2.sections[0].sectionName, '2nd Floor Examination Block');
   assert.equal(floor3.sections[0].sectionName, '3rd Floor Examination Block');
 });
+
+test('17. Admin Excel Section exports all 7 floor/block scopes with category totals and blocks non-admins', async () => {
+  const unauthRes = await api('/api/admin/excel/summary');
+  assert.equal(unauthRes.status, 401);
+
+  const userLogin = await api('/api/admin/login', {
+    method: 'POST',
+    body: { email: 'user@toriiblock.edu', password: 'User@12345' },
+  });
+  const normalBlocked = await api('/api/admin/excel/export?scope=full', {
+    headers: { Authorization: `Bearer ${userLogin.data.token}` },
+  });
+  assert.equal(normalBlocked.status, 403);
+
+  const summaryRes = await api('/api/admin/excel/summary', { auth: true });
+  assert.equal(summaryRes.status, 200);
+  const { scopes } = summaryRes.data;
+  for (const k of ['torii-1f', 'torii-2f', 'torii-all', 'exam-2f', 'exam-3f', 'exam-all', 'full']) {
+    assert.ok(scopes[k], `Missing Excel scope: ${k}`);
+  }
+  assert.equal(scopes['torii-all'].grandTotal, scopes['torii-1f'].grandTotal + scopes['torii-2f'].grandTotal);
+  assert.equal(scopes['exam-all'].grandTotal, scopes['exam-2f'].grandTotal + scopes['exam-3f'].grandTotal);
+  assert.equal(scopes.full.grandTotal, scopes['torii-all'].grandTotal + scopes['exam-all'].grandTotal);
+
+  const visitorChair = scopes.full.categoryTotals.find(
+    (c) => c.stockType === 'Chairs' && c.category === 'Visitor Chair'
+  );
+  const staffChair = scopes.full.categoryTotals.find(
+    (c) => c.stockType === 'Chairs' && c.category === 'Staff Chair'
+  );
+  const plasticChair = scopes.full.categoryTotals.find(
+    (c) => c.stockType === 'Chairs' && c.category === 'Plastic Chair'
+  );
+  assert.ok(visitorChair && visitorChair.totalQuantity === 2);
+  assert.ok(staffChair && staffChair.totalQuantity === 39);
+  assert.ok(plasticChair && plasticChair.totalQuantity >= 34);
+
+  for (const k of ['torii-1f', 'torii-2f', 'torii-all', 'exam-2f', 'exam-3f', 'exam-all', 'full']) {
+    const dl = await api(`/api/admin/excel/export?scope=${k}`, { auth: true });
+    assert.equal(dl.status, 200);
+    const bytes = new Uint8Array(dl.data);
+    assert.equal(bytes[0], 0x50);
+    assert.equal(bytes[1], 0x4b);
+  }
+});
+
+test('18. Admin can add new staff employee inventory with calendar dates, edit it, and delete it (blocked for non-admins)', async () => {
+  const issueRes = await api('/api/admin/inventory/issue', {
+    method: 'POST',
+    auth: true,
+    body: {
+      employeeName: 'New Staff User',
+      stockType: 'Laptop /Adapter',
+      stockName: 'HP ProBook G9',
+      quantity: 1,
+      issuedDate: '2026-12-01',
+      returnDate: '2026-12-20',
+      conditionAtIssue: 'Good',
+      specification: 'i5 / 16GB',
+      remarks: 'Issued with bag',
+      reason: 'Onboarding issue',
+    },
+  });
+  assert.equal(issueRes.status, 201);
+  const id = issueRes.data.staffAsset._id;
+  assert.equal(issueRes.data.staffAsset.issuedDate, '2026-12-01');
+  assert.ok(String(issueRes.data.staffAsset.returnDate).startsWith('2026-12-20'));
+
+  const editRes = await api(`/api/admin/staff-assets/${id}`, {
+    method: 'PUT',
+    auth: true,
+    body: {
+      employeeName: 'New Staff User Updated',
+      stockType: 'Laptop /Adapter',
+      stockName: 'HP ProBook G10',
+      quantity: 2,
+      issuedDate: '2026-12-02',
+      returnDate: '2026-12-25',
+      returnStatus: 'Issued',
+      currentCondition: 'Good',
+      remarks: 'Updated with extra unit',
+    },
+  });
+  assert.equal(editRes.status, 200);
+  assert.equal(editRes.data.staffAsset.employeeName, 'New Staff User Updated');
+  assert.equal(editRes.data.staffAsset.quantity, 2);
+  assert.equal(editRes.data.staffAsset.issuedDate, '2026-12-02');
+  assert.ok(String(editRes.data.staffAsset.returnDate).startsWith('2026-12-25'));
+
+  const delRes = await api(`/api/admin/staff-assets/${id}`, {
+    method: 'DELETE',
+    auth: true,
+  });
+  assert.equal(delRes.status, 200);
+});

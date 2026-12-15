@@ -9,7 +9,7 @@ export default function AvailableStockPage() {
   if (loading) {
     return (
       <div className="flex items-center justify-center py-24 text-slate-500 gap-2">
-        <Loader2 className="w-5 h-5 animate-spin text-indigo-600" />
+        <Loader2 className="w-5 h-5 animate-spin text-orange-600" />
         <span>Loading available stock...</span>
       </div>
     );
@@ -103,14 +103,14 @@ export default function AvailableStockPage() {
       </div>
 
       {floorTagged.length > 0 && (
-        <div className="bg-white border border-indigo-200 rounded-xl shadow-sm overflow-hidden">
-          <div className="px-5 py-3.5 bg-indigo-50/70 border-b border-indigo-100 flex items-start gap-2.5">
-            <Info className="w-4 h-4 text-indigo-600 shrink-0 mt-0.5" />
+        <div className="bg-white border border-orange-200 rounded-xl shadow-sm overflow-hidden">
+          <div className="px-5 py-3.5 bg-orange-50/70 border-b border-orange-100 flex items-start gap-2.5">
+            <Info className="w-4 h-4 text-orange-600 shrink-0 mt-0.5" />
             <div>
-              <h3 className="text-sm font-semibold text-indigo-950">
+              <h3 className="text-sm font-semibold text-orange-950">
                 Floor-Tagged Available Units ({formatNumber(data?.floorTaggedTotal || 0)})
               </h3>
-              <p className="text-xs text-indigo-800">
+              <p className="text-xs text-orange-800">
                 Units recorded under a physical floor section whose source location field is marked
                 &ldquo;Available Stock&rdquo;. Included in the overall Available Inventory total
                 without double-counting.

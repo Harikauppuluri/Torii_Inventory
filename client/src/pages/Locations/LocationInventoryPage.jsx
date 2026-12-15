@@ -44,7 +44,7 @@ export default function LocationInventoryPage() {
   if (loading) {
     return (
       <div className="flex items-center justify-center py-24 text-slate-500 gap-2">
-        <Loader2 className="w-5 h-5 animate-spin text-indigo-600" />
+        <Loader2 className="w-5 h-5 animate-spin text-orange-600" />
         <span>Loading room inventory...</span>
       </div>
     );
@@ -108,11 +108,11 @@ export default function LocationInventoryPage() {
   return (
     <div className="space-y-6">
       <nav className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
-        <Link to="/" className="hover:text-indigo-600">
+        <Link to="/" className="hover:text-orange-600">
           Dashboard
         </Link>
         <ChevronRight className="w-3.5 h-3.5" />
-        <Link to={`/blocks/${blockSlug}`} className="hover:text-indigo-600">
+        <Link to={`/blocks/${blockSlug}`} className="hover:text-orange-600">
           {location.blockName}
         </Link>
         <ChevronRight className="w-3.5 h-3.5" />
@@ -136,12 +136,12 @@ export default function LocationInventoryPage() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <div className="px-4 py-2 rounded-lg bg-white border border-slate-200 text-sm font-semibold text-slate-800">
-            Total Units: <span className="text-indigo-600">{formatNumber(totalQuantity)}</span>
+            Total Units: <span className="text-orange-600">{formatNumber(totalQuantity)}</span>
           </div>
           {isAuthenticated && (
             <button
               onClick={() => setShowAdd(true)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium text-white bg-orange-600 hover:bg-orange-700"
             >
               <Plus className="w-4 h-4" />
               <span>Add New Item</span>
@@ -180,7 +180,7 @@ export default function LocationInventoryPage() {
                   <button
                     type="button"
                     onClick={() => setAdjustItem(enrichForAdmin(row))}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium bg-orange-50 text-orange-700 border border-orange-200 hover:bg-orange-100"
                   >
                     <SlidersHorizontal className="w-3 h-3" />
                     <span>Qty</span>

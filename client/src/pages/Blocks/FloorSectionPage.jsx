@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { publicApi } from '../../services/api';
 import { useFetch } from '../../hooks/useFetch';
+import { useAuth } from '../../context/AuthContext';
 import SearchBar from '../../components/SearchBar';
 import { formatNumber, getStatusBadgeClass } from '../../utils/formatters';
 
@@ -18,6 +19,7 @@ export default function FloorSectionPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const location = useLocation();
+  const { isAdmin } = useAuth();
 
   const floorParam = searchParams.get('floor') || '1st Floor';
   const roomParam = searchParams.get('room') || '';
@@ -116,7 +118,7 @@ export default function FloorSectionPage() {
   if (loading) {
     return (
       <div className="flex items-center justify-center py-24 text-slate-500 gap-2">
-        <Loader2 className="w-5 h-5 animate-spin text-indigo-600" />
+        <Loader2 className="w-5 h-5 animate-spin text-orange-600" />
         <span>Loading inventory...</span>
       </div>
     );
@@ -141,16 +143,16 @@ export default function FloorSectionPage() {
   return (
     <div className="space-y-5">
       <nav className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
-        <Link to="/" className="hover:text-indigo-600">
+        <Link to="/" className="hover:text-orange-600">
           Dashboard
         </Link>
         <ChevronRight className="w-3.5 h-3.5" />
-        <Link to={backToFloorUrl} className="hover:text-indigo-600">
+        <Link to={backToFloorUrl} className="hover:text-orange-600">
           {data.blockName} · {activeFloor.floorName}
         </Link>
         <ChevronRight className="w-3.5 h-3.5" />
         {isMultiRoom && !showingCabinIndex ? (
-          <Link to={staffIndexUrl} className="hover:text-indigo-600">
+          <Link to={staffIndexUrl} className="hover:text-orange-600">
             {section.sectionName}
           </Link>
         ) : (
@@ -159,7 +161,7 @@ export default function FloorSectionPage() {
         {isMultiRoom && !showingCabinIndex && (
           <>
             <ChevronRight className="w-3.5 h-3.5" />
-            <span className="font-medium text-indigo-600">
+            <span className="font-medium text-orange-600">
               {activeRoom ? activeRoom.roomName : `All ${section.rooms.length} Cabins`}
             </span>
           </>
@@ -171,7 +173,7 @@ export default function FloorSectionPage() {
         <div>
           <Link
             to={isMultiRoom && !showingCabinIndex ? staffIndexUrl : backToFloorUrl}
-            className="inline-flex items-center gap-1 text-xs font-medium text-indigo-600 hover:underline mb-1"
+            className="inline-flex items-center gap-1 text-xs font-medium text-orange-600 hover:underline mb-1"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>
@@ -203,7 +205,7 @@ export default function FloorSectionPage() {
               aria-label="Switch Staff Cabin"
               value={activeRoomId}
               onChange={(e) => selectCabin(e.target.value)}
-              className="px-3 py-2 rounded-lg border border-slate-200 bg-white text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="px-3 py-2 rounded-lg border border-slate-200 bg-white text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-orange-500"
             >
               {section.rooms.map((rm) => (
                 <option key={rm.locationId} value={String(rm.locationId)}>
@@ -225,16 +227,18 @@ export default function FloorSectionPage() {
             </div>
           )}
           <div className="px-3.5 py-2 rounded-lg bg-white border border-slate-200 text-sm font-semibold text-slate-800 whitespace-nowrap">
-            Total: <span className="text-indigo-600">{formatNumber(displayedTotal)}</span>
+            Total: <span className="text-orange-600">{formatNumber(displayedTotal)}</span>
           </div>
-          <button
-            type="button"
-            onClick={() => openSectionEditPortal(activeRoom ? activeRoom.locationId : '')}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm"
-          >
-            <Edit3 className="w-4 h-4" />
-            <span>Edit</span>
-          </button>
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={() => openSectionEditPortal(activeRoom ? activeRoom.locationId : '')}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold text-white bg-orange-600 hover:bg-orange-700 shadow-sm"
+            >
+              <Edit3 className="w-4 h-4" />
+              <span>Edit</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -244,38 +248,40 @@ export default function FloorSectionPage() {
           {section.rooms.map((rm) => (
             <div
               key={rm.locationId}
-              className="w-full px-5 py-4 flex items-center justify-between gap-4 hover:bg-indigo-50/40 transition-colors"
+              className="w-full px-5 py-4 flex items-center justify-between gap-4 hover:bg-orange-50/40 transition-colors"
             >
               <Link
                 to={`${staffIndexUrl}&room=${rm.locationId}`}
                 className="flex-1 flex items-center gap-3.5 min-w-0 group"
               >
-                <div className="w-10 h-10 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-100 flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-lg bg-orange-50 text-orange-700 border border-orange-100 flex items-center justify-center shrink-0">
                   <DoorOpen className="w-5 h-5" />
                 </div>
                 <div className="min-w-0">
-                  <div className="text-base font-bold text-slate-900 group-hover:text-indigo-700">
+                  <div className="text-base font-bold text-slate-900 group-hover:text-orange-700">
                     {rm.roomName}
                   </div>
                   <div className="text-xs text-slate-500">Click to view cabin inventory</div>
                 </div>
               </Link>
               <div className="flex items-center gap-2.5 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => openSectionEditPortal(rm.locationId)}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 hover:bg-indigo-100"
-                >
-                  <Edit3 className="w-3.5 h-3.5" />
-                  <span>Edit</span>
-                </button>
+                {isAdmin && (
+                  <button
+                    type="button"
+                    onClick={() => openSectionEditPortal(rm.locationId)}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold text-orange-700 bg-orange-50 border border-orange-200 hover:bg-orange-100"
+                  >
+                    <Edit3 className="w-3.5 h-3.5" />
+                    <span>Edit</span>
+                  </button>
+                )}
                 <span className="inline-flex items-center justify-center min-w-[3rem] px-3 py-1 rounded-lg bg-slate-100 text-sm font-bold text-slate-900">
                   {formatNumber(rm.totalUnits)}
                 </span>
                 <Link
                   to={`${staffIndexUrl}&room=${rm.locationId}`}
                   aria-label={`Open ${rm.roomName}`}
-                  className="text-slate-400 hover:text-indigo-600"
+                  className="text-slate-400 hover:text-orange-600"
                 >
                   <ChevronRight className="w-4 h-4" />
                 </Link>
@@ -284,16 +290,16 @@ export default function FloorSectionPage() {
           ))}
           <Link
             to={`${staffIndexUrl}&room=ALL`}
-            className="w-full px-5 py-3.5 flex items-center justify-between gap-4 bg-slate-50/70 hover:bg-indigo-50/40 transition-colors group"
+            className="w-full px-5 py-3.5 flex items-center justify-between gap-4 bg-slate-50/70 hover:bg-orange-50/40 transition-colors group"
           >
-            <span className="text-sm font-semibold text-indigo-700">
+            <span className="text-sm font-semibold text-orange-700">
               View All {section.rooms.length} Staff Cabins Together
             </span>
             <div className="flex items-center gap-2 shrink-0">
-              <span className="inline-flex items-center justify-center px-3 py-1 rounded-lg bg-indigo-100 text-sm font-bold text-indigo-800">
+              <span className="inline-flex items-center justify-center px-3 py-1 rounded-lg bg-orange-100 text-sm font-bold text-orange-800">
                 {formatNumber(section.totalUnits)}
               </span>
-              <ChevronRight className="w-4 h-4 text-indigo-600" />
+              <ChevronRight className="w-4 h-4 text-orange-600" />
             </div>
           </Link>
         </div>
@@ -309,7 +315,7 @@ export default function FloorSectionPage() {
               className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden"
             >
               <div className="px-5 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
-                <span className="text-xs font-bold uppercase tracking-wider text-indigo-700">
+                <span className="text-xs font-bold uppercase tracking-wider text-orange-700">
                   {group.groupName}
                 </span>
                 <span className="text-xs font-bold text-slate-700">
@@ -346,7 +352,7 @@ export default function FloorSectionPage() {
                               {row.displayName}
                             </span>
                             {showCategoryTag && (
-                              <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-100">
+                              <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-orange-50 text-orange-700 border border-orange-100">
                                 {row.displayCategory}
                               </span>
                             )}
@@ -374,14 +380,16 @@ export default function FloorSectionPage() {
                           {row.condition || 'Good'}
                         </span>
 
-                        <button
-                          type="button"
-                          onClick={() => openItemEditPortal(row.allocationId)}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 hover:bg-indigo-100"
-                        >
-                          <Edit3 className="w-3.5 h-3.5" />
-                          <span>Edit</span>
-                        </button>
+                        {isAdmin && (
+                          <button
+                            type="button"
+                            onClick={() => openItemEditPortal(row.allocationId)}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold text-orange-700 bg-orange-50 border border-orange-200 hover:bg-orange-100"
+                          >
+                            <Edit3 className="w-3.5 h-3.5" />
+                            <span>Edit</span>
+                          </button>
+                        )}
 
                         <span className="inline-flex items-center justify-center min-w-[2.5rem] px-2.5 py-1 rounded-lg bg-slate-100 text-sm font-bold text-slate-900">
                           {formatNumber(row.quantity)}

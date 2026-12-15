@@ -10,7 +10,7 @@ export default function DashboardCards({ summary }) {
       value: summary.totalInventory ?? summary.totalStock ?? 0,
       sub: `${formatNumber(summary.totalStockTypes || 30)} types`,
       icon: Boxes,
-      accent: 'text-indigo-600 bg-indigo-50',
+      accent: 'text-orange-600 bg-orange-50',
     },
     {
       label: 'In Use / Issued',

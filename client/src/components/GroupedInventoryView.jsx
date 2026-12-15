@@ -18,11 +18,11 @@ const DOMAIN_META = {
     icon: MonitorSpeaker,
     badge: 'bg-violet-50 text-violet-700 border-violet-100',
   },
-  'IT & Computing': { icon: Laptop, badge: 'bg-blue-50 text-blue-700 border-blue-100' },
+  'IT & Computing': { icon: Laptop, badge: 'bg-orange-50 text-orange-700 border-orange-100' },
   'Electrical & Power': { icon: Zap, badge: 'bg-orange-50 text-orange-700 border-orange-100' },
   'Fans & Cooling': { icon: Fan, badge: 'bg-sky-50 text-sky-700 border-sky-100' },
   'Storage & Fixtures': { icon: Archive, badge: 'bg-emerald-50 text-emerald-700 border-emerald-100' },
-  Chairs: { icon: Armchair, badge: 'bg-indigo-50 text-indigo-700 border-indigo-100' },
+  Chairs: { icon: Armchair, badge: 'bg-orange-50 text-orange-700 border-orange-100' },
   Tables: { icon: Table2, badge: 'bg-slate-100 text-slate-700 border-slate-200' },
   Lights: { icon: Lightbulb, badge: 'bg-amber-50 text-amber-700 border-amber-100' },
 };
@@ -110,7 +110,7 @@ export default function GroupedInventoryView({
             onKeyDown={(e) => {
               if (e.key === 'Enter' || e.key === ' ') onSelectCategory?.(group);
             }}
-            className="w-full px-5 py-4 flex items-center justify-between gap-4 text-left hover:bg-indigo-50/40 transition-colors group cursor-pointer"
+            className="w-full px-5 py-4 flex items-center justify-between gap-4 text-left hover:bg-orange-50/40 transition-colors group cursor-pointer"
           >
             <div className="flex items-center gap-3.5 min-w-0">
               <div
@@ -125,7 +125,7 @@ export default function GroupedInventoryView({
                 )}
               </div>
               <div className="min-w-0">
-                <div className="text-base font-semibold text-slate-900 group-hover:text-indigo-700">
+                <div className="text-base font-semibold text-slate-900 group-hover:text-orange-700">
                   {group.domain}
                 </div>
                 <div className="text-xs text-slate-500 truncate">
@@ -151,7 +151,7 @@ export default function GroupedInventoryView({
               <span className="inline-flex items-center justify-center min-w-[3rem] px-3 py-1 rounded-lg bg-slate-100 text-sm font-bold text-slate-900">
                 {formatNumber(group.totalQuantity)}
               </span>
-              <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-indigo-600 transition-transform group-hover:translate-x-0.5" />
+              <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-orange-600 transition-transform group-hover:translate-x-0.5" />
             </div>
           </div>
         );

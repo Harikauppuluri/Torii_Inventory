@@ -137,7 +137,7 @@ export default function QuantityAdjustmentModal({ item, onClose, onSuccess }) {
               max={mode === 'decrease' ? currentQty : undefined}
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
-              className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500"
+              className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-orange-500"
             />
             <p
               className={`mt-1 text-xs ${
@@ -157,7 +157,7 @@ export default function QuantityAdjustmentModal({ item, onClose, onSuccess }) {
               type="text"
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500"
+              className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-orange-500"
             />
           </div>
 
@@ -172,7 +172,7 @@ export default function QuantityAdjustmentModal({ item, onClose, onSuccess }) {
             <button
               type="submit"
               disabled={submitting || projected < 0}
-              className="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 disabled:opacity-50"
+              className="px-4 py-2 text-sm font-medium text-white bg-orange-600 rounded-lg hover:bg-orange-700 disabled:opacity-50"
             >
               {submitting ? 'Saving...' : 'Save Quantity'}
             </button>

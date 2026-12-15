@@ -1,18 +1,46 @@
 import { useState } from 'react';
-import { Shield, Users, Loader2, RotateCcw } from 'lucide-react';
+import {
+  Shield,
+  Users,
+  Loader2,
+  RotateCcw,
+  Plus,
+  Edit3,
+  Trash2,
+  Calendar,
+} from 'lucide-react';
 import { publicApi, adminApi } from '../../services/api';
 import { useFetch } from '../../hooks/useFetch';
 import { useAuth } from '../../context/AuthContext';
+import { useToast } from '../../context/ToastContext';
 import SearchBar from '../../components/SearchBar';
 import ReturnStaffModal from '../../components/ReturnStaffModal';
+import StaffAssetModal from '../../components/StaffAssetModal';
+import ConfirmationDialog from '../../components/ConfirmationDialog';
 import { formatNumber, getStatusBadgeClass } from '../../utils/formatters';
 
+function formatDisplayDate(val) {
+  if (!val) return '—';
+  if (val instanceof Date && !Number.isNaN(val.getTime())) {
+    return val.toISOString().slice(0, 10);
+  }
+  const s = String(val).trim();
+  if (!s) return '—';
+  if (/^\d{4}-\d{2}-\d{2}T/.test(s)) return s.slice(0, 10);
+  return s;
+}
+
 export default function StaffUsagePage() {
-  const { isAuthenticated } = useAuth();
+  const { isAdmin } = useAuth();
+  const { addToast } = useToast();
   const [search, setSearch] = useState('');
   const [returnTarget, setReturnTarget] = useState(null);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editTarget, setEditTarget] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
-  const { data: summaryData, loading: sumLoading } = useFetch(
+  const { data: summaryData, loading: sumLoading, reload: reloadSummary } = useFetch(
     () => publicApi.getStaffSummary(),
     []
   );
@@ -22,19 +50,45 @@ export default function StaffUsagePage() {
     loading: adminLoading,
     reload: reloadAdminStaff,
   } = useFetch(
-    () => (isAuthenticated ? adminApi.getStaffAssets() : Promise.resolve(null)),
-    [isAuthenticated]
+    () => (isAdmin ? adminApi.getStaffAssets() : Promise.resolve(null)),
+    [isAdmin]
   );
 
   const { data: locData } = useFetch(
-    () => (isAuthenticated ? adminApi.getLocations() : Promise.resolve({ locations: [] })),
-    [isAuthenticated]
+    () => (isAdmin ? adminApi.getLocations() : Promise.resolve({ locations: [] })),
+    [isAdmin]
   );
 
-  if (sumLoading || (isAuthenticated && adminLoading)) {
+  const { data: availInvData, reload: reloadAvail } = useFetch(
+    () => (isAdmin ? adminApi.getInventory({ status: 'Available' }) : Promise.resolve({ items: [] })),
+    [isAdmin]
+  );
+
+  const refreshAll = () => {
+    reloadSummary();
+    reloadAdminStaff();
+    reloadAvail();
+  };
+
+  const handleDeleteConfirm = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    try {
+      await adminApi.deleteStaffAsset(deleteTarget._id);
+      addToast(`Removed staff record for ${deleteTarget.employeeName}.`);
+      setDeleteTarget(null);
+      refreshAll();
+    } catch (err) {
+      addToast(err.response?.data?.error || 'Failed to delete record', 'error');
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  if (sumLoading || (isAdmin && adminLoading)) {
     return (
       <div className="flex items-center justify-center py-24 text-slate-500 gap-2">
-        <Loader2 className="w-5 h-5 animate-spin text-indigo-600" />
+        <Loader2 className="w-5 h-5 animate-spin text-orange-600" />
         <span>Loading staff usage inventory...</span>
       </div>
     );
@@ -64,25 +118,38 @@ export default function StaffUsagePage() {
             Assets issued to employees across Torii Block and Examination Block.
           </p>
         </div>
-        <div className="flex gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <div className="px-4 py-2 rounded-lg bg-white border border-slate-200 text-sm font-semibold text-slate-800">
             Active Staff Units:{' '}
-            <span className="text-indigo-600">
+            <span className="text-orange-600">
               {formatNumber(summaryData?.totalQuantity || 0)}
             </span>
           </div>
           <div className="px-4 py-2 rounded-lg bg-rose-50 border border-rose-200 text-sm font-semibold text-rose-700">
             Damaged: {formatNumber(summaryData?.damagedCount || 0)}
           </div>
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={() => {
+                setEditTarget(null);
+                setModalOpen(true);
+              }}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold text-white bg-orange-600 hover:bg-orange-700 shadow-sm"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Add / Issue Staff Inventory</span>
+            </button>
+          )}
         </div>
       </div>
 
-      {!isAuthenticated && (
-        <div className="flex items-start gap-3 p-4 rounded-xl bg-indigo-50/70 border border-indigo-200 text-sm text-indigo-900">
-          <Shield className="w-5 h-5 text-indigo-600 shrink-0 mt-0.5" />
+      {!isAdmin && (
+        <div className="flex items-start gap-3 p-4 rounded-xl bg-orange-50/70 border border-orange-200 text-sm text-orange-900">
+          <Shield className="w-5 h-5 text-orange-600 shrink-0 mt-0.5" />
           <div>
             <p className="font-medium">Privacy Protection Active</p>
-            <p className="text-xs text-indigo-700 mt-0.5">
+            <p className="text-xs text-orange-800 mt-0.5">
               {summaryData?.privacyNotice ||
                 'Employee names and private device identifiers are visible only to authenticated administrators.'}
             </p>
@@ -90,11 +157,11 @@ export default function StaffUsagePage() {
         </div>
       )}
 
-      {isAuthenticated ? (
+      {isAdmin ? (
         <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
           <div className="p-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/50">
             <div className="flex items-center gap-2 text-sm font-semibold text-slate-800">
-              <Users className="w-4 h-4 text-indigo-600" />
+              <Users className="w-4 h-4 text-orange-600" />
               <span>Employee Asset Assignments (Admin View)</span>
             </div>
             <div className="w-full sm:w-72">
@@ -114,10 +181,11 @@ export default function StaffUsagePage() {
                   <th className="py-3 px-4">Item / Stock Type</th>
                   <th className="py-3 px-4 text-right">Qty</th>
                   <th className="py-3 px-4">Technical Specification</th>
-                  <th className="py-3 px-4">Issued Date</th>
+                  <th className="py-3 px-4">Date Issued</th>
+                  <th className="py-3 px-4">Return Date</th>
                   <th className="py-3 px-4">Status / Condition</th>
                   <th className="py-3 px-4">Remarks</th>
-                  <th className="py-3 px-4 text-right">Action</th>
+                  <th className="py-3 px-4 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -134,7 +202,18 @@ export default function StaffUsagePage() {
                     <td className="py-3 px-4 text-xs text-slate-600 max-w-xs whitespace-pre-line">
                       {sa.specification || '—'}
                     </td>
-                    <td className="py-3 px-4 text-xs text-slate-600">{sa.issuedDate || '—'}</td>
+                    <td className="py-3 px-4 text-xs text-slate-700 whitespace-nowrap">
+                      <span className="inline-flex items-center gap-1">
+                        <Calendar className="w-3.5 h-3.5 text-orange-500" />
+                        <span>{formatDisplayDate(sa.issuedDate)}</span>
+                      </span>
+                    </td>
+                    <td className="py-3 px-4 text-xs text-slate-700 whitespace-nowrap">
+                      <span className="inline-flex items-center gap-1">
+                        <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                        <span>{formatDisplayDate(sa.returnDate)}</span>
+                      </span>
+                    </td>
                     <td className="py-3 px-4">
                       <span
                         className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium border ${getStatusBadgeClass(
@@ -149,15 +228,37 @@ export default function StaffUsagePage() {
                       {sa.remarks || '—'}
                     </td>
                     <td className="py-3 px-4 text-right">
-                      {sa.returnStatus !== 'Returned' && (
+                      <div className="inline-flex items-center gap-1.5">
                         <button
-                          onClick={() => setReturnTarget(sa)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-indigo-700 bg-indigo-50 border border-indigo-200 rounded-md hover:bg-indigo-100"
+                          type="button"
+                          onClick={() => {
+                            setEditTarget(sa);
+                            setModalOpen(true);
+                          }}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-orange-700 bg-orange-50 border border-orange-200 rounded-md hover:bg-orange-100"
                         >
-                          <RotateCcw className="w-3.5 h-3.5" />
-                          <span>Return</span>
+                          <Edit3 className="w-3.5 h-3.5" />
+                          <span>Edit</span>
                         </button>
-                      )}
+                        {sa.returnStatus !== 'Returned' && (
+                          <button
+                            type="button"
+                            onClick={() => setReturnTarget(sa)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-md hover:bg-slate-100"
+                          >
+                            <RotateCcw className="w-3.5 h-3.5" />
+                            <span>Return</span>
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => setDeleteTarget(sa)}
+                          className="inline-flex items-center gap-1 px-2 py-1.5 text-xs font-medium text-rose-600 bg-white border border-rose-200 rounded-md hover:bg-rose-50"
+                          title="Delete staff assignment"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -209,8 +310,32 @@ export default function StaffUsagePage() {
         staffAsset={returnTarget}
         locations={locData?.locations || []}
         onClose={() => setReturnTarget(null)}
-        onSuccess={reloadAdminStaff}
+        onSuccess={refreshAll}
       />
+
+      {isAdmin && (
+        <>
+          <StaffAssetModal
+            open={modalOpen}
+            staffAsset={editTarget}
+            availableAllocations={availInvData?.items || []}
+            onClose={() => {
+              setModalOpen(false);
+              setEditTarget(null);
+            }}
+            onSuccess={refreshAll}
+          />
+          <ConfirmationDialog
+            open={Boolean(deleteTarget)}
+            title="Remove Staff Assignment"
+            message={`Remove "${deleteTarget?.inventoryItemId?.stockName || 'item'}" assigned to ${deleteTarget?.employeeName}?`}
+            confirmLabel="Yes, Remove"
+            loading={deleting}
+            onConfirm={handleDeleteConfirm}
+            onCancel={() => setDeleteTarget(null)}
+          />
+        </>
+      )}
     </div>
   );
 }

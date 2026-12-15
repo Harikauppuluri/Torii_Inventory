@@ -109,7 +109,7 @@ export default function EditInventoryModal({ item, onClose, onSuccess }) {
                 <strong className="text-slate-900 text-sm">{currentQty}</strong>
               </span>
               {qtyMode !== 'none' && (
-                <span className="font-semibold text-indigo-700">
+                <span className="font-semibold text-orange-700">
                   New Qty: <strong>{projectedQty}</strong>
                 </span>
               )}
@@ -252,7 +252,7 @@ export default function EditInventoryModal({ item, onClose, onSuccess }) {
             <button
               type="submit"
               disabled={submitting || projectedQty < 0}
-              className="px-5 py-2 text-sm font-semibold text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 disabled:opacity-50"
+              className="px-5 py-2 text-sm font-semibold text-white bg-orange-600 rounded-lg hover:bg-orange-700 disabled:opacity-50"
             >
               {submitting ? 'Saving...' : 'Save Changes'}
             </button>

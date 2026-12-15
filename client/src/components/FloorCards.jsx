@@ -14,7 +14,7 @@ export default function FloorCards({ blockName, floors = [] }) {
         >
           <div className="px-5 py-4 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <Layers className="w-5 h-5 text-indigo-600" />
+              <Layers className="w-5 h-5 text-orange-600" />
               <h2 className="text-base font-semibold text-slate-900">
                 {blockName} — {floor.floorName}
               </h2>
@@ -54,12 +54,12 @@ export default function FloorCards({ blockName, floors = [] }) {
                       key={room.locationId}
                       to={`/locations/${room.locationId}`}
                       state={{ blockSlug }}
-                      className="group flex flex-col justify-between p-4 rounded-lg border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/30 transition-all"
+                      className="group flex flex-col justify-between p-4 rounded-lg border border-slate-200 hover:border-orange-300 hover:bg-orange-50/30 transition-all"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex items-center gap-2">
-                          <DoorOpen className="w-4 h-4 text-slate-400 group-hover:text-indigo-600 shrink-0" />
-                          <span className="font-medium text-sm text-slate-900 group-hover:text-indigo-700">
+                          <DoorOpen className="w-4 h-4 text-slate-400 group-hover:text-orange-600 shrink-0" />
+                          <span className="font-medium text-sm text-slate-900 group-hover:text-orange-700">
                             {room.roomName}
                           </span>
                         </div>

@@ -9,8 +9,8 @@ import { formatDateTime } from '../../utils/formatters';
 const TX_BADGE = {
   STOCK_IN: 'bg-emerald-50 text-emerald-700 border-emerald-200',
   STOCK_OUT: 'bg-amber-50 text-amber-700 border-amber-200',
-  TRANSFER: 'bg-indigo-50 text-indigo-700 border-indigo-200',
-  ISSUE: 'bg-blue-50 text-blue-700 border-blue-200',
+  TRANSFER: 'bg-orange-50 text-orange-700 border-orange-200',
+  ISSUE: 'bg-orange-50 text-orange-700 border-orange-200',
   RETURN: 'bg-teal-50 text-teal-700 border-teal-200',
   DAMAGE: 'bg-rose-50 text-rose-700 border-rose-200',
   CORRECTION: 'bg-slate-100 text-slate-700 border-slate-200',
@@ -72,7 +72,7 @@ export default function AdminTransactionsPage() {
       <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
         {loading ? (
           <div className="py-16 flex items-center justify-center gap-2 text-slate-500">
-            <Loader2 className="w-5 h-5 animate-spin text-indigo-600" />
+            <Loader2 className="w-5 h-5 animate-spin text-orange-600" />
             <span>Loading audit history...</span>
           </div>
         ) : rows.length === 0 ? (

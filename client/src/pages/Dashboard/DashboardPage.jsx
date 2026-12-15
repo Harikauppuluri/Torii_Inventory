@@ -21,7 +21,7 @@ export default function DashboardPage() {
   if (dashLoading || blocksLoading) {
     return (
       <div className="flex items-center justify-center py-24 text-slate-500 gap-2">
-        <Loader2 className="w-5 h-5 animate-spin text-indigo-600" />
+        <Loader2 className="w-5 h-5 animate-spin text-orange-600" />
         <span>Loading inventory...</span>
       </div>
     );
@@ -51,9 +51,9 @@ export default function DashboardPage() {
       </div>
 
       {isAuthenticated && (
-        <div className="bg-indigo-50 border border-indigo-200 rounded-xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 text-sm text-indigo-950">
-            <ShieldCheck className="w-5 h-5 text-indigo-600 shrink-0" />
+        <div className="bg-orange-50 border border-orange-200 rounded-xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 text-sm text-orange-950">
+            <ShieldCheck className="w-5 h-5 text-orange-600 shrink-0" />
             <span>
               <strong>Admin Mode Active:</strong> Open <strong>Torii Block</strong> or{' '}
               <strong>Examination Block</strong> below to add, edit, or remove items directly on
@@ -62,7 +62,7 @@ export default function DashboardPage() {
           </div>
           <Link
             to="/admin/inventory"
-            className="inline-flex items-center px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 shrink-0 self-start sm:self-center"
+            className="inline-flex items-center px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-orange-600 text-white hover:bg-orange-700 shrink-0 self-start sm:self-center"
           >
             Manage All / Pictures
           </Link>
@@ -76,14 +76,14 @@ export default function DashboardPage() {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <Link
           to="/staff-usage"
-          className="group bg-white border border-slate-200 rounded-xl px-5 py-3.5 shadow-sm hover:border-indigo-300 transition-all flex items-center justify-between"
+          className="group bg-white border border-slate-200 rounded-xl px-5 py-3.5 shadow-sm hover:border-orange-300 transition-all flex items-center justify-between"
         >
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center">
               <Users className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-sm font-semibold text-slate-900 group-hover:text-indigo-700">
+              <h3 className="text-sm font-semibold text-slate-900 group-hover:text-orange-700">
                 Staff Usage
               </h3>
               <p className="text-xs text-slate-500">Employee-issued hardware summary</p>
@@ -93,20 +93,20 @@ export default function DashboardPage() {
             <span className="text-base font-bold text-slate-900">
               {formatNumber(staffBlock?.totalUnits || 0)}
             </span>
-            <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-indigo-600" />
+            <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-orange-600" />
           </div>
         </Link>
 
         <Link
           to="/available-stock"
-          className="group bg-white border border-slate-200 rounded-xl px-5 py-3.5 shadow-sm hover:border-indigo-300 transition-all flex items-center justify-between"
+          className="group bg-white border border-slate-200 rounded-xl px-5 py-3.5 shadow-sm hover:border-orange-300 transition-all flex items-center justify-between"
         >
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
               <PackageCheck className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-sm font-semibold text-slate-900 group-hover:text-indigo-700">
+              <h3 className="text-sm font-semibold text-slate-900 group-hover:text-orange-700">
                 Available Stock
               </h3>
               <p className="text-xs text-slate-500">
@@ -119,7 +119,7 @@ export default function DashboardPage() {
             <span className="text-base font-bold text-emerald-700">
               {formatNumber(availBlock?.totalUnits || 0)}
             </span>
-            <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-indigo-600" />
+            <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-orange-600" />
           </div>
         </Link>
       </div>

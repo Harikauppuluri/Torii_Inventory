@@ -168,7 +168,7 @@ function ItemEditPortal({ allocationId, returnTo }) {
   if (loading) {
     return (
       <div className="flex items-center justify-center py-24 text-slate-500 gap-2">
-        <Loader2 className="w-5 h-5 animate-spin text-indigo-600" />
+        <Loader2 className="w-5 h-5 animate-spin text-orange-600" />
         <span>Opening Edit Portal...</span>
       </div>
     );
@@ -178,7 +178,7 @@ function ItemEditPortal({ allocationId, returnTo }) {
     return (
       <div className="bg-rose-50 border border-rose-200 text-rose-700 p-5 rounded-xl space-y-3">
         <div className="text-sm font-medium">{error || 'Item not found.'}</div>
-        <Link to={backUrl} className="inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-700 hover:underline">
+        <Link to={backUrl} className="inline-flex items-center gap-1.5 text-sm font-semibold text-orange-700 hover:underline">
           <ArrowLeft className="w-4 h-4" />
           <span>Go Back</span>
         </Link>
@@ -192,7 +192,7 @@ function ItemEditPortal({ allocationId, returnTo }) {
         <div>
           <Link
             to={backUrl}
-            className="inline-flex items-center gap-1 text-xs font-medium text-indigo-600 hover:underline mb-1"
+            className="inline-flex items-center gap-1 text-xs font-medium text-orange-600 hover:underline mb-1"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Back without saving</span>
@@ -203,7 +203,7 @@ function ItemEditPortal({ allocationId, returnTo }) {
             {record.roomName && record.roomName !== record.inventorySection ? ` · ${record.roomName}` : ''}
           </p>
         </div>
-        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-semibold">
+        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-orange-50 text-orange-700 border border-orange-200 text-xs font-semibold">
           <PackageCheck className="w-4 h-4" />
           <span>Admin Edit Mode</span>
         </span>
@@ -226,7 +226,7 @@ function ItemEditPortal({ allocationId, returnTo }) {
               value={stockName}
               onChange={(e) => setStockName(e.target.value)}
               placeholder="Enter item name"
-              className="w-full px-3.5 py-2.5 text-sm font-medium border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="w-full px-3.5 py-2.5 text-sm font-medium border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
             />
           </div>
 
@@ -240,7 +240,7 @@ function ItemEditPortal({ allocationId, returnTo }) {
                 type="text"
                 value={stockType}
                 onChange={(e) => setStockType(e.target.value)}
-                className="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
               />
             </div>
             <div>
@@ -252,7 +252,7 @@ function ItemEditPortal({ allocationId, returnTo }) {
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
                 placeholder="e.g. Plastic Chair, Wireless Mic..."
-                className="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
               />
             </div>
           </div>
@@ -371,7 +371,7 @@ function ItemEditPortal({ allocationId, returnTo }) {
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
                   placeholder="Reason for quantity change"
-                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-orange-500"
                 />
               </div>
             </div>
@@ -445,7 +445,7 @@ function ItemEditPortal({ allocationId, returnTo }) {
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-lg text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 shadow-sm"
+              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-lg text-sm font-semibold text-white bg-orange-600 hover:bg-orange-700 disabled:opacity-50 shadow-sm"
             >
               <Save className="w-4 h-4" />
               <span>{saving ? 'Saving...' : 'Save Changes'}</span>
@@ -533,7 +533,7 @@ function SectionEditPortal({ searchParams }) {
   if (loading) {
     return (
       <div className="flex items-center justify-center py-24 text-slate-500 gap-2">
-        <Loader2 className="w-5 h-5 animate-spin text-indigo-600" />
+        <Loader2 className="w-5 h-5 animate-spin text-orange-600" />
         <span>Loading Edit Portal...</span>
       </div>
     );
@@ -543,7 +543,7 @@ function SectionEditPortal({ searchParams }) {
     return (
       <div className="bg-rose-50 border border-rose-200 text-rose-700 p-5 rounded-xl space-y-3">
         <div className="text-sm font-medium">{error || 'Section not found.'}</div>
-        <Link to={backUrl} className="inline-flex items-center gap-1 text-sm font-semibold text-indigo-700">
+        <Link to={backUrl} className="inline-flex items-center gap-1 text-sm font-semibold text-orange-700">
           <ArrowLeft className="w-4 h-4" />
           <span>Go Back</span>
         </Link>
@@ -559,7 +559,7 @@ function SectionEditPortal({ searchParams }) {
         <div>
           <Link
             to={backUrl}
-            className="inline-flex items-center gap-1 text-xs font-medium text-indigo-600 hover:underline mb-1"
+            className="inline-flex items-center gap-1 text-xs font-medium text-orange-600 hover:underline mb-1"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Back to {floorName}</span>
@@ -580,16 +580,16 @@ function SectionEditPortal({ searchParams }) {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Filter items..."
-              className="pl-9 pr-3 py-2 text-sm border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="pl-9 pr-3 py-2 text-sm border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-orange-500"
             />
           </div>
           <span className="px-3 py-2 rounded-lg bg-white border border-slate-200 text-sm font-semibold text-slate-800">
-            Total: <span className="text-indigo-600">{formatNumber(totalUnits)}</span>
+            Total: <span className="text-orange-600">{formatNumber(totalUnits)}</span>
           </span>
           <button
             type="button"
             onClick={() => setShowAddModal(true)}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium text-white bg-orange-600 hover:bg-orange-700 shadow-sm"
           >
             <Plus className="w-4 h-4" />
             <span>Add New Item</span>
@@ -613,7 +613,7 @@ function SectionEditPortal({ searchParams }) {
                     {row.displayType}
                   </span>
                   {row.displayCategory && row.displayCategory !== row.displayName && (
-                    <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-indigo-50 text-indigo-700">
+                    <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-orange-50 text-orange-700">
                       {row.displayCategory}
                     </span>
                   )}
@@ -634,7 +634,7 @@ function SectionEditPortal({ searchParams }) {
                 </span>
                 <Link
                   to={`/admin/edit/${row.allocationId}?returnTo=${currentPortalUrl}`}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold text-white bg-orange-600 hover:bg-orange-700 shadow-sm"
                 >
                   <Edit3 className="w-3.5 h-3.5" />
                   <span>Edit Name / Qty</span>

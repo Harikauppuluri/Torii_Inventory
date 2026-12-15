@@ -810,6 +810,8 @@ exports.issueToStaff = async (req, res, next) => {
       employeeName,
       quantity = 1,
       issuedDate,
+      returnDate = null,
+      returnStatus,
       conditionAtIssue = 'Good',
       specification = '',
       remarks = '',
@@ -898,6 +900,14 @@ exports.issueToStaff = async (req, res, next) => {
         opts
       );
 
+      const parsedReturnDate = returnDate ? new Date(returnDate) : null;
+      const validReturnStatuses = ['Issued', 'Returned', 'Not Returned', 'Damaged'];
+      const effectiveStatus = validReturnStatuses.includes(returnStatus)
+        ? returnStatus
+        : isDmg
+        ? 'Damaged'
+        : 'Issued';
+
       const [staffAsset] = await StaffAsset.create(
         [
           {
@@ -907,9 +917,10 @@ exports.issueToStaff = async (req, res, next) => {
             specification: specToUse,
             quantity: qty,
             issuedDate: issuedDate || new Date().toISOString().slice(0, 10),
+            returnDate: parsedReturnDate && !Number.isNaN(parsedReturnDate.getTime()) ? parsedReturnDate : null,
             conditionAtIssue: String(conditionAtIssue).trim(),
             currentCondition: String(conditionAtIssue).trim(),
-            returnStatus: isDmg ? 'Damaged' : 'Issued',
+            returnStatus: effectiveStatus,
             remarks: String(remarks).trim(),
           },
         ],
@@ -959,6 +970,7 @@ exports.returnStaffAsset = async (req, res, next) => {
     const {
       staffAssetId,
       destinationLocationId,
+      returnDate,
       returnCondition = 'Good',
       remarks = '',
       reason = 'Asset returned by employee',
@@ -1019,8 +1031,9 @@ exports.returnStaffAsset = async (req, res, next) => {
         opts
       );
 
+      const parsedRetDate = returnDate ? new Date(returnDate) : new Date();
       staffAsset.returnStatus = 'Returned';
-      staffAsset.returnDate = new Date();
+      staffAsset.returnDate = !Number.isNaN(parsedRetDate.getTime()) ? parsedRetDate : new Date();
       staffAsset.currentCondition = String(returnCondition).trim();
       if (remarks) staffAsset.remarks = String(remarks).trim();
       await staffAsset.save(opts);
@@ -1197,6 +1210,199 @@ exports.getAdminStaffAssets = async (req, res, next) => {
       totalUnits: filtered.reduce((s, a) => s + (a.returnStatus === 'Returned' ? 0 : a.quantity), 0),
       assets: filtered,
     });
+  } catch (err) {
+    next(err);
+  }
+};
+
+exports.updateStaffAsset = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const {
+      employeeName,
+      stockType,
+      stockName,
+      quantity,
+      specification,
+      issuedDate,
+      returnDate,
+      conditionAtIssue,
+      currentCondition,
+      returnStatus,
+      remarks,
+      reason = 'Updated staff inventory record',
+    } = req.body || {};
+
+    const staffAsset = await StaffAsset.findById(id).populate('inventoryItemId');
+    if (!staffAsset) {
+      return res.status(404).json({ error: 'Staff asset record not found.' });
+    }
+
+    if (employeeName !== undefined && !String(employeeName).trim()) {
+      return res.status(400).json({ error: 'Employee name cannot be empty.' });
+    }
+    if (quantity !== undefined) {
+      const q = Number(quantity);
+      if (!Number.isInteger(q) || q < 0) {
+        return res.status(400).json({ error: 'Quantity must be a non-negative integer.' });
+      }
+    }
+
+    const validStatuses = ['Issued', 'Returned', 'Not Returned', 'Damaged'];
+    if (returnStatus !== undefined && !validStatuses.includes(returnStatus)) {
+      return res.status(400).json({ error: 'Invalid return status.' });
+    }
+
+    const prevQty = staffAsset.quantity;
+    const item = staffAsset.inventoryItemId;
+
+    if (item && (stockType !== undefined || stockName !== undefined || specification !== undefined)) {
+      const nextType = stockType !== undefined ? String(stockType).trim() : item.stockType;
+      const nextName = stockName !== undefined ? String(stockName).trim() : item.stockName;
+      const nextSpec = specification !== undefined ? String(specification).trim() : item.specification;
+
+      const siblingAllocs = await InventoryAllocation.countDocuments({
+        inventoryItemId: item._id,
+        status: { $ne: 'Archived' },
+      });
+      const siblingStaff = await StaffAsset.countDocuments({ inventoryItemId: item._id });
+
+      if ((siblingAllocs > 1 || siblingStaff > 1) && (nextType !== item.stockType || nextName !== item.stockName)) {
+        const cloned = await InventoryItem.create({
+          stockType: nextType,
+          stockName: nextName,
+          originalStockName: nextName,
+          specification: nextSpec,
+          quantity: staffAsset.quantity,
+          condition: currentCondition || staffAsset.currentCondition || 'Good',
+          remarks: remarks !== undefined ? String(remarks).trim() : staffAsset.remarks,
+        });
+        staffAsset.inventoryItemId = cloned._id;
+        if (staffAsset.allocationId) {
+          await InventoryAllocation.findByIdAndUpdate(staffAsset.allocationId, {
+            inventoryItemId: cloned._id,
+          });
+        }
+      } else {
+        item.stockType = nextType;
+        item.stockName = nextName;
+        item.specification = nextSpec;
+        await item.save();
+      }
+    }
+
+    if (employeeName !== undefined) staffAsset.employeeName = String(employeeName).trim();
+    if (quantity !== undefined) staffAsset.quantity = Number(quantity);
+    if (specification !== undefined) staffAsset.specification = String(specification).trim();
+    if (issuedDate !== undefined) staffAsset.issuedDate = String(issuedDate).trim();
+    if (returnDate !== undefined) {
+      if (!returnDate) {
+        staffAsset.returnDate = null;
+      } else {
+        const parsed = new Date(returnDate);
+        staffAsset.returnDate = !Number.isNaN(parsed.getTime()) ? parsed : null;
+      }
+    }
+    if (conditionAtIssue !== undefined) staffAsset.conditionAtIssue = String(conditionAtIssue).trim();
+    if (currentCondition !== undefined) staffAsset.currentCondition = String(currentCondition).trim();
+    if (returnStatus !== undefined) staffAsset.returnStatus = returnStatus;
+    if (remarks !== undefined) staffAsset.remarks = String(remarks).trim();
+
+    await staffAsset.save();
+
+    if (staffAsset.allocationId) {
+      const alloc = await InventoryAllocation.findById(staffAsset.allocationId);
+      if (alloc) {
+        const condText = staffAsset.currentCondition || 'Good';
+        alloc.sourceRowLocation = staffAsset.employeeName;
+        alloc.condition = condText;
+        alloc.remarks = staffAsset.remarks;
+        if (staffAsset.returnStatus === 'Returned' || staffAsset.quantity === 0) {
+          alloc.status = 'Archived';
+          alloc.quantity = 0;
+        } else {
+          alloc.status =
+            staffAsset.returnStatus === 'Damaged' || /damage/i.test(condText)
+              ? 'Damaged'
+              : 'Issued';
+          alloc.quantity = staffAsset.quantity;
+        }
+        await alloc.save();
+      }
+    }
+
+    await recalculateItemTotalQuantity(
+      staffAsset.inventoryItemId?._id || staffAsset.inventoryItemId
+    );
+
+    const staffLoc = await Location.findOne({ locationType: 'Staff Usage' });
+    await StockTransaction.create({
+      inventoryItemId: staffAsset.inventoryItemId?._id || staffAsset.inventoryItemId,
+      allocationId: staffAsset.allocationId,
+      transactionType: 'CORRECTION',
+      sourceLocation: staffLoc?._id || null,
+      destinationLocation: staffLoc?._id || null,
+      previousQuantity: prevQty,
+      changeQuantity: staffAsset.quantity - prevQty,
+      newQuantity: staffAsset.quantity,
+      reason: String(reason).trim(),
+      performedBy: req.admin.email,
+      performedById: req.admin._id,
+      metadata: {
+        employeeName: staffAsset.employeeName,
+        issuedDate: staffAsset.issuedDate,
+        returnDate: staffAsset.returnDate,
+        returnStatus: staffAsset.returnStatus,
+      },
+    });
+
+    const populated = await StaffAsset.findById(staffAsset._id)
+      .populate('inventoryItemId', 'stockType stockName specification condition')
+      .lean();
+    res.json({ message: 'Staff inventory record updated.', staffAsset: populated });
+  } catch (err) {
+    next(err);
+  }
+};
+
+exports.deleteStaffAsset = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const staffAsset = await StaffAsset.findById(id);
+    if (!staffAsset) {
+      return res.status(404).json({ error: 'Staff asset record not found.' });
+    }
+
+    const prevQty = staffAsset.quantity;
+    if (staffAsset.allocationId) {
+      const alloc = await InventoryAllocation.findById(staffAsset.allocationId);
+      if (alloc) {
+        alloc.status = 'Archived';
+        alloc.quantity = 0;
+        await alloc.save();
+      }
+    }
+
+    const itemId = staffAsset.inventoryItemId;
+    await StaffAsset.deleteOne({ _id: staffAsset._id });
+    if (itemId) await recalculateItemTotalQuantity(itemId);
+
+    const staffLoc = await Location.findOne({ locationType: 'Staff Usage' });
+    await StockTransaction.create({
+      inventoryItemId: itemId,
+      allocationId: staffAsset.allocationId,
+      transactionType: 'CORRECTION',
+      sourceLocation: staffLoc?._id || null,
+      previousQuantity: prevQty,
+      changeQuantity: -prevQty,
+      newQuantity: 0,
+      reason: 'Removed staff inventory assignment by administrator',
+      performedBy: req.admin.email,
+      performedById: req.admin._id,
+      metadata: { employeeName: staffAsset.employeeName },
+    });
+
+    res.json({ message: 'Staff inventory assignment removed.' });
   } catch (err) {
     next(err);
   }
@@ -1483,6 +1689,320 @@ exports.saveAssetImage = async (req, res, next) => {
     }
 
     res.json({ message: `Saved image for ${cleanLabel}.`, image: doc });
+  } catch (err) {
+    next(err);
+  }
+};
+
+const EXCEL_SCOPES = {
+  'torii-1f': {
+    key: 'torii-1f',
+    title: 'Torii Block – 1st Floor',
+    blockName: 'Torii Block',
+    floorName: '1st Floor',
+    fileName: 'Torii_Block_1st_Floor_Inventory.xlsx',
+  },
+  'torii-2f': {
+    key: 'torii-2f',
+    title: 'Torii Block – 2nd Floor',
+    blockName: 'Torii Block',
+    floorName: '2nd Floor',
+    fileName: 'Torii_Block_2nd_Floor_Inventory.xlsx',
+  },
+  'torii-all': {
+    key: 'torii-all',
+    title: 'Entire Torii Block (1st & 2nd Floor)',
+    blockName: 'Torii Block',
+    floorName: null,
+    fileName: 'Entire_Torii_Block_Inventory.xlsx',
+  },
+  'exam-2f': {
+    key: 'exam-2f',
+    title: 'Examination Block – 2nd Floor',
+    blockName: 'Examination Block',
+    floorName: '2nd Floor',
+    fileName: 'Examination_Block_2nd_Floor_Inventory.xlsx',
+  },
+  'exam-3f': {
+    key: 'exam-3f',
+    title: 'Examination Block – 3rd Floor',
+    blockName: 'Examination Block',
+    floorName: '3rd Floor',
+    fileName: 'Examination_Block_3rd_Floor_Inventory.xlsx',
+  },
+  'exam-all': {
+    key: 'exam-all',
+    title: 'Entire Examination Block (2nd & 3rd Floor)',
+    blockName: 'Examination Block',
+    floorName: null,
+    fileName: 'Entire_Examination_Block_Inventory.xlsx',
+  },
+  full: {
+    key: 'full',
+    title: 'Full Inventory (Torii Block + Examination Block)',
+    blockNames: ['Torii Block', 'Examination Block'],
+    floorName: null,
+    fileName: 'Full_Torii_And_Examination_Block_Inventory.xlsx',
+  },
+};
+
+function matchesExcelScope(loc, scopeDef) {
+  if (!loc || !scopeDef) return false;
+  if (scopeDef.blockNames) {
+    return scopeDef.blockNames.includes(loc.blockName);
+  }
+  if (loc.blockName !== scopeDef.blockName) return false;
+  if (scopeDef.floorName && loc.floorName !== scopeDef.floorName) return false;
+  return true;
+}
+
+function buildScopeConsolidation(allocations) {
+  const stockTypeMap = new Map();
+  const categoryMap = new Map();
+  const sectionMap = new Map();
+
+  let grandTotal = 0;
+  let damagedTotal = 0;
+
+  for (const a of allocations) {
+    const qty = Number(a.quantity) || 0;
+    if (qty <= 0) continue;
+
+    const item = a.inventoryItemId;
+    const loc = a.locationId;
+    const stockType = normalizeStockType(item.stockType);
+    const rawCat = item.category || '';
+    const categoryName =
+      normalizeCategoryLabel(rawCat) ||
+      normalizeStockName(item.stockName, item.stockType) ||
+      stockType;
+    const itemName = normalizeStockName(item.stockName, item.stockType);
+    const damaged = isDamagedRecord(a) ? qty : 0;
+    const good = qty - damaged;
+
+    grandTotal += qty;
+    damagedTotal += damaged;
+
+    // Stock Type rollup (e.g., Chairs overall)
+    if (!stockTypeMap.has(stockType)) {
+      stockTypeMap.set(stockType, { stockType, totalQuantity: 0, goodQuantity: 0, damagedQuantity: 0 });
+    }
+    const stEntry = stockTypeMap.get(stockType);
+    stEntry.totalQuantity += qty;
+    stEntry.goodQuantity += good;
+    stEntry.damagedQuantity += damaged;
+
+    // Category rollup (e.g., Chairs -> Visitor Chair / Staff Chair / Plastic Chair / Student Chair)
+    const catKey = `${stockType}||${categoryName}`;
+    if (!categoryMap.has(catKey)) {
+      categoryMap.set(catKey, {
+        stockType,
+        category: categoryName,
+        totalQuantity: 0,
+        goodQuantity: 0,
+        damagedQuantity: 0,
+        items: new Set(),
+      });
+    }
+    const cEntry = categoryMap.get(catKey);
+    cEntry.totalQuantity += qty;
+    cEntry.goodQuantity += good;
+    cEntry.damagedQuantity += damaged;
+    cEntry.items.add(itemName);
+
+    // Section rollup
+    const secKey = `${loc.blockName}||${loc.floorName}||${loc.inventorySection}`;
+    if (!sectionMap.has(secKey)) {
+      sectionMap.set(secKey, {
+        blockName: loc.blockName,
+        floorName: loc.floorName,
+        sectionName: loc.inventorySection,
+        totalQuantity: 0,
+        goodQuantity: 0,
+        damagedQuantity: 0,
+      });
+    }
+    const secEntry = sectionMap.get(secKey);
+    secEntry.totalQuantity += qty;
+    secEntry.goodQuantity += good;
+    secEntry.damagedQuantity += damaged;
+  }
+
+  const stockTypeTotals = Array.from(stockTypeMap.values()).sort(
+    (a, b) => b.totalQuantity - a.totalQuantity || a.stockType.localeCompare(b.stockType)
+  );
+  const categoryTotals = Array.from(categoryMap.values())
+    .map((c) => ({ ...c, itemsList: Array.from(c.items).sort().join(', ') }))
+    .sort((a, b) => a.stockType.localeCompare(b.stockType) || b.totalQuantity - a.totalQuantity);
+  const sectionTotals = Array.from(sectionMap.values());
+
+  return { grandTotal, damagedTotal, stockTypeTotals, categoryTotals, sectionTotals };
+}
+
+exports.getExcelScopesSummary = async (req, res, next) => {
+  try {
+    const allocations = await InventoryAllocation.find({
+      status: { $ne: 'Archived' },
+      quantity: { $gt: 0 },
+    })
+      .populate('inventoryItemId')
+      .populate('locationId')
+      .lean();
+
+    const validAllocs = allocations.filter((a) => a.inventoryItemId && a.locationId);
+    const scopes = {};
+
+    for (const [key, def] of Object.entries(EXCEL_SCOPES)) {
+      const scopedAllocs = validAllocs.filter((a) => matchesExcelScope(a.locationId, def));
+      const summary = buildScopeConsolidation(scopedAllocs);
+      scopes[key] = {
+        key: def.key,
+        title: def.title,
+        fileName: def.fileName,
+        recordCount: scopedAllocs.length,
+        ...summary,
+      };
+    }
+
+    res.json({ scopes });
+  } catch (err) {
+    next(err);
+  }
+};
+
+exports.exportScopedExcel = async (req, res, next) => {
+  try {
+    const scopeKey = String(req.query.scope || 'full').trim();
+    const scopeDef = EXCEL_SCOPES[scopeKey];
+    if (!scopeDef) {
+      return res.status(400).json({ error: `Unsupported Excel scope "${scopeKey}".` });
+    }
+
+    const allocations = await InventoryAllocation.find({
+      status: { $ne: 'Archived' },
+      quantity: { $gt: 0 },
+    })
+      .populate('inventoryItemId')
+      .populate('locationId')
+      .lean();
+
+    const scopedAllocs = allocations
+      .filter((a) => a.inventoryItemId && a.locationId && matchesExcelScope(a.locationId, scopeDef))
+      .sort(
+        (a, b) =>
+          (a.locationId.sortOrder || 0) - (b.locationId.sortOrder || 0) ||
+          (a.sourceSlNo || 0) - (b.sourceSlNo || 0)
+      );
+
+    const { grandTotal, damagedTotal, stockTypeTotals, categoryTotals, sectionTotals } =
+      buildScopeConsolidation(scopedAllocs);
+
+    // Sheet 1: Category Overall Totals (e.g., Visitor Chair overall, Staff Chair overall, Plastic Chair overall)
+    const categorySheetRows = categoryTotals.map((c, idx) => ({
+      'SL No': idx + 1,
+      'Stock Type': c.stockType,
+      'Category (Overall Group)': c.category,
+      'Sub-Items Included': c.itemsList,
+      'Overall Quantity': c.totalQuantity,
+      'Good / Active Qty': c.goodQuantity,
+      'Damaged Qty': c.damagedQuantity,
+    }));
+    categorySheetRows.push({
+      'SL No': '',
+      'Stock Type': 'GRAND TOTAL',
+      'Category (Overall Group)': scopeDef.title,
+      'Sub-Items Included': '',
+      'Overall Quantity': grandTotal,
+      'Good / Active Qty': grandTotal - damagedTotal,
+      'Damaged Qty': damagedTotal,
+    });
+
+    // Sheet 2: Stock Type Overall Totals (e.g., Chairs overall, Table overall)
+    const typeSheetRows = stockTypeTotals.map((t, idx) => ({
+      'SL No': idx + 1,
+      'Stock Type': t.stockType,
+      'Overall Quantity': t.totalQuantity,
+      'Good / Active Qty': t.goodQuantity,
+      'Damaged Qty': t.damagedQuantity,
+    }));
+    typeSheetRows.push({
+      'SL No': '',
+      'Stock Type': 'GRAND TOTAL',
+      'Overall Quantity': grandTotal,
+      'Good / Active Qty': grandTotal - damagedTotal,
+      'Damaged Qty': damagedTotal,
+    });
+
+    // Sheet 3: Section & Floor Totals
+    const sectionSheetRows = sectionTotals.map((s, idx) => ({
+      'SL No': idx + 1,
+      Block: s.blockName,
+      Floor: s.floorName,
+      Section: s.sectionName,
+      'Total Quantity': s.totalQuantity,
+      'Good / Active Qty': s.goodQuantity,
+      'Damaged Qty': s.damagedQuantity,
+    }));
+    sectionSheetRows.push({
+      'SL No': '',
+      Block: 'GRAND TOTAL',
+      Floor: '',
+      Section: scopeDef.title,
+      'Total Quantity': grandTotal,
+      'Good / Active Qty': grandTotal - damagedTotal,
+      'Damaged Qty': damagedTotal,
+    });
+
+    // Sheet 4: Room / Location-Wise Details
+    const detailRows = scopedAllocs.map((a, idx) => {
+      const item = a.inventoryItemId;
+      const loc = a.locationId;
+      return {
+        'SL No': idx + 1,
+        Block: loc.blockName,
+        Floor: loc.floorName,
+        Section: loc.inventorySection,
+        'Room / Cabin / Location': loc.roomName,
+        'Stock Type': normalizeStockType(item.stockType),
+        Category: normalizeCategoryLabel(item.category || '') || '-',
+        'Item Name': normalizeStockName(item.stockName, item.stockType),
+        Quantity: a.quantity,
+        Condition: a.condition || item.condition || 'Good',
+        Specification: item.specification || '',
+        Remarks: a.remarks || item.remarks || '',
+      };
+    });
+
+    const wb = XLSX.utils.book_new();
+    const wsCat = XLSX.utils.json_to_sheet(categorySheetRows);
+    wsCat['!cols'] = [{ wch: 7 }, { wch: 22 }, { wch: 28 }, { wch: 38 }, { wch: 16 }, { wch: 16 }, { wch: 14 }];
+    XLSX.utils.book_append_sheet(wb, wsCat, 'Category Overall');
+
+    const wsType = XLSX.utils.json_to_sheet(typeSheetRows);
+    wsType['!cols'] = [{ wch: 7 }, { wch: 24 }, { wch: 18 }, { wch: 18 }, { wch: 14 }];
+    XLSX.utils.book_append_sheet(wb, wsType, 'Stock Type Overall');
+
+    const wsSec = XLSX.utils.json_to_sheet(sectionSheetRows);
+    wsSec['!cols'] = [{ wch: 7 }, { wch: 20 }, { wch: 14 }, { wch: 28 }, { wch: 16 }, { wch: 16 }, { wch: 14 }];
+    XLSX.utils.book_append_sheet(wb, wsSec, 'Floor & Section Summary');
+
+    const wsDetail = XLSX.utils.json_to_sheet(detailRows);
+    wsDetail['!cols'] = [
+      { wch: 7 }, { wch: 18 }, { wch: 12 }, { wch: 22 }, { wch: 30 },
+      { wch: 20 }, { wch: 24 }, { wch: 28 }, { wch: 10 }, { wch: 12 }, { wch: 32 }, { wch: 24 },
+    ];
+    XLSX.utils.book_append_sheet(wb, wsDetail, 'Location-Wise Details');
+
+    const buffer = XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' });
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    );
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${scopeDef.fileName}"`
+    );
+    res.send(buffer);
   } catch (err) {
     next(err);
   }

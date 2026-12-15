@@ -15,6 +15,7 @@ import AdminInventoryPage from './pages/Admin/AdminInventoryPage';
 import AdminTransactionsPage from './pages/Admin/AdminTransactionsPage';
 import AdminReportsPage from './pages/Admin/AdminReportsPage';
 import AdminSettingsPage from './pages/Admin/AdminSettingsPage';
+import AdminExcelPage from './pages/Admin/AdminExcelPage';
 import EditPortalPage from './pages/Admin/EditPortalPage';
 
 function ProtectedAdminRoute({ children }) {
@@ -119,6 +120,16 @@ export default function App() {
               }
             />
 
+            <Route
+              path="/admin/excel"
+              element={
+                <ProtectedAdminRoute>
+                  <LayoutRoute>
+                    <AdminExcelPage />
+                  </LayoutRoute>
+                </ProtectedAdminRoute>
+              }
+            />
             <Route
               path="/admin/inventory"
               element={

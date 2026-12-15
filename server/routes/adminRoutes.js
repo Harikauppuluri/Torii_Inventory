@@ -46,6 +46,8 @@ router.post('/inventory/return', adminInventoryController.returnStaffAsset);
 router.post('/inventory/damage', adminInventoryController.recordDamage);
 
 router.get('/staff-assets', adminInventoryController.getAdminStaffAssets);
+router.put('/staff-assets/:id', adminInventoryController.updateStaffAsset);
+router.delete('/staff-assets/:id', adminInventoryController.deleteStaffAsset);
 router.get('/transactions', adminInventoryController.getTransactions);
 
 // Locations
@@ -56,6 +58,8 @@ router.put('/locations/:id', adminInventoryController.updateLocation);
 // Reports & Excel Export
 router.get('/reports', adminInventoryController.getAdminReports);
 router.get('/reports/export', adminInventoryController.exportAdminReportExcel);
+router.get('/excel/summary', adminInventoryController.getExcelScopesSummary);
+router.get('/excel/export', adminInventoryController.exportScopedExcel);
 
 // Category & Sub-Inventory Pictures
 router.post('/upload-image', adminInventoryController.uploadImage);

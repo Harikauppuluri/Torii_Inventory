@@ -41,7 +41,7 @@ export default function AdminReportsPage() {
   if (loading) {
     return (
       <div className="py-24 flex items-center justify-center gap-2 text-slate-500">
-        <Loader2 className="w-5 h-5 animate-spin text-indigo-600" />
+        <Loader2 className="w-5 h-5 animate-spin text-orange-600" />
         <span>Loading reports and Excel reconciliation...</span>
       </div>
     );
@@ -63,7 +63,7 @@ export default function AdminReportsPage() {
         <button
           onClick={handleExport}
           disabled={exporting}
-          className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 disabled:opacity-50"
+          className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-white bg-orange-600 rounded-lg hover:bg-orange-700 disabled:opacity-50"
         >
           <Download className="w-4 h-4" />
           <span>{exporting ? 'Generating...' : 'Export Admin Excel (.xlsx)'}</span>
@@ -150,7 +150,7 @@ export default function AdminReportsPage() {
               </div>
             </div>
 
-            <div className="p-4 rounded-lg bg-indigo-50/60 border border-indigo-100 space-y-1.5 text-xs text-indigo-950">
+            <div className="p-4 rounded-lg bg-orange-50/60 border border-orange-100 space-y-1.5 text-xs text-orange-950">
               <div className="font-semibold text-sm mb-1">Reconciliation Notes</div>
               {(recon.reconciliationNotes || []).map((note, idx) => (
                 <p key={idx}>• {note}</p>

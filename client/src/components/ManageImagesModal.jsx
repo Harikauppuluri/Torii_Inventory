@@ -131,7 +131,7 @@ export default function ManageImagesModal({ open, onClose, onSuccess }) {
                 onClick={() => setTab('item')}
                 className={`px-3.5 py-2 rounded-lg text-xs font-semibold border ${
                   tab === 'item'
-                    ? 'bg-indigo-600 text-white border-indigo-600'
+                    ? 'bg-orange-600 text-white border-orange-600'
                     : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
                 }`}
               >
@@ -142,7 +142,7 @@ export default function ManageImagesModal({ open, onClose, onSuccess }) {
                 onClick={() => setTab('category')}
                 className={`px-3.5 py-2 rounded-lg text-xs font-semibold border ${
                   tab === 'category'
-                    ? 'bg-indigo-600 text-white border-indigo-600'
+                    ? 'bg-orange-600 text-white border-orange-600'
                     : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
                 }`}
               >
@@ -157,7 +157,7 @@ export default function ManageImagesModal({ open, onClose, onSuccess }) {
 
           {loading ? (
             <div className="py-16 flex items-center justify-center gap-2 text-sm text-slate-500">
-              <Loader2 className="w-5 h-5 animate-spin text-indigo-600" />
+              <Loader2 className="w-5 h-5 animate-spin text-orange-600" />
               <span>Loading items...</span>
             </div>
           ) : (
@@ -191,7 +191,7 @@ export default function ManageImagesModal({ open, onClose, onSuccess }) {
                     </div>
 
                     <div className="flex items-center gap-2 shrink-0">
-                      <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 cursor-pointer">
+                      <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-orange-50 text-orange-700 border border-orange-200 hover:bg-orange-100 cursor-pointer">
                         {isBusy ? (
                           <Loader2 className="w-3.5 h-3.5 animate-spin" />
                         ) : (

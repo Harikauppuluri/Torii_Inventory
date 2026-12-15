@@ -33,11 +33,11 @@ export default function TopNav({ onOpenSidebar }) {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search items, stock types, blocks, floors, or rooms (e.g. Projector)..."
-              className="w-full pl-10 pr-20 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all"
+              className="w-full pl-10 pr-20 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 focus:bg-white transition-all"
             />
             <button
               type="submit"
-              className="absolute right-1.5 top-1/2 -translate-y-1/2 px-3 py-1 text-xs font-medium text-white bg-indigo-600 rounded-md hover:bg-indigo-700"
+              className="absolute right-1.5 top-1/2 -translate-y-1/2 px-3 py-1 text-xs font-medium text-white bg-orange-600 rounded-md hover:bg-orange-700"
             >
               Search
             </button>
@@ -48,7 +48,7 @@ export default function TopNav({ onOpenSidebar }) {
           {isAuthenticated ? (
             <Link
               to="/admin/inventory"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-indigo-50 text-indigo-700 border border-indigo-200"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-orange-50 text-orange-700 border border-orange-200"
             >
               <ShieldCheck className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Admin Mode</span>

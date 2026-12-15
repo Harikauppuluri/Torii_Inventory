@@ -7,6 +7,7 @@ export default function ReturnStaffModal({ staffAsset, locations = [], onClose, 
   const { addToast } = useToast();
   const availLoc = locations.find((l) => l.locationType === 'Available Stock');
   const [destinationLocationId, setDestinationLocationId] = useState(availLoc?._id || '');
+  const [returnDate, setReturnDate] = useState(new Date().toISOString().slice(0, 10));
   const [returnCondition, setReturnCondition] = useState(staffAsset?.currentCondition || 'Good');
   const [remarks, setRemarks] = useState('');
   const [reason, setReason] = useState('Returned by staff member');
@@ -23,6 +24,7 @@ export default function ReturnStaffModal({ staffAsset, locations = [], onClose, 
       const res = await adminApi.returnStaffAsset({
         staffAssetId: staffAsset._id,
         destinationLocationId,
+        returnDate,
         returnCondition,
         remarks,
         reason,
@@ -42,7 +44,7 @@ export default function ReturnStaffModal({ staffAsset, locations = [], onClose, 
       <div className="bg-white rounded-xl border border-slate-200 shadow-xl max-w-md w-full p-6">
         <div className="flex items-center justify-between pb-3 border-b border-slate-200">
           <div className="flex items-center gap-2">
-            <RotateCcw className="w-5 h-5 text-indigo-600" />
+            <RotateCcw className="w-5 h-5 text-orange-600" />
             <h3 className="text-lg font-semibold text-slate-900">Record Returned Asset</h3>
           </div>
           <button onClick={onClose} className="text-slate-400 hover:text-slate-600">
@@ -79,18 +81,33 @@ export default function ReturnStaffModal({ staffAsset, locations = [], onClose, 
             </select>
           </div>
 
-          <div>
-            <label className="block text-xs font-medium text-slate-600 mb-1">
-              Condition at Return
-            </label>
-            <select
-              value={returnCondition}
-              onChange={(e) => setReturnCondition(e.target.value)}
-              className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg"
-            >
-              <option value="Good">Good</option>
-              <option value="Damaged">Damaged</option>
-            </select>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-medium text-slate-600 mb-1">
+                Return Date (Calendar) *
+              </label>
+              <input
+                required
+                type="date"
+                value={returnDate}
+                onChange={(e) => setReturnDate(e.target.value)}
+                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-slate-600 mb-1">
+                Condition at Return
+              </label>
+              <select
+                value={returnCondition}
+                onChange={(e) => setReturnCondition(e.target.value)}
+                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg"
+              >
+                <option value="Good">Good</option>
+                <option value="Damaged">Damaged</option>
+              </select>
+            </div>
           </div>
 
           <div>
@@ -123,7 +140,7 @@ export default function ReturnStaffModal({ staffAsset, locations = [], onClose, 
             <button
               type="submit"
               disabled={submitting}
-              className="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 disabled:opacity-50"
+              className="px-4 py-2 text-sm font-medium text-white bg-orange-600 rounded-lg hover:bg-orange-700 disabled:opacity-50"
             >
               {submitting ? 'Saving...' : 'Confirm Return'}
             </button>

@@ -27,7 +27,7 @@ export function getStatusBadgeClass(status, condition = '') {
   if (s === 'returned') {
     return 'bg-slate-100 text-slate-700 border-slate-200';
   }
-  return 'bg-indigo-50 text-indigo-700 border-indigo-200';
+  return 'bg-orange-50 text-orange-700 border-orange-200';
 }
 
 export function slugifyCategory(name = '') {

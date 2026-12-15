@@ -45,7 +45,7 @@ export default function IssueStaffModal({ item, onClose, onSuccess }) {
       <div className="bg-white rounded-xl border border-slate-200 shadow-xl max-w-md w-full p-6">
         <div className="flex items-center justify-between pb-3 border-b border-slate-200">
           <div className="flex items-center gap-2">
-            <UserPlus className="w-5 h-5 text-indigo-600" />
+            <UserPlus className="w-5 h-5 text-orange-600" />
             <h3 className="text-lg font-semibold text-slate-900">Issue Asset to Employee</h3>
           </div>
           <button onClick={onClose} className="text-slate-400 hover:text-slate-600">
@@ -148,7 +148,7 @@ export default function IssueStaffModal({ item, onClose, onSuccess }) {
             <button
               type="submit"
               disabled={submitting}
-              className="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 disabled:opacity-50"
+              className="px-4 py-2 text-sm font-medium text-white bg-orange-600 rounded-lg hover:bg-orange-700 disabled:opacity-50"
             >
               {submitting ? 'Issuing...' : 'Issue Asset'}
             </button>

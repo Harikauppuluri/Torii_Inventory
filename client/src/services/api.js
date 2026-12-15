@@ -49,6 +49,9 @@ export const adminApi = {
   returnStaffAsset: (payload) => api.post('/admin/inventory/return', payload).then((r) => r.data),
   recordDamage: (payload) => api.post('/admin/inventory/damage', payload).then((r) => r.data),
   getStaffAssets: (params) => api.get('/admin/staff-assets', { params }).then((r) => r.data),
+  updateStaffAsset: (id, payload) =>
+    api.put(`/admin/staff-assets/${id}`, payload).then((r) => r.data),
+  deleteStaffAsset: (id) => api.delete(`/admin/staff-assets/${id}`).then((r) => r.data),
   getTransactions: (params) => api.get('/admin/transactions', { params }).then((r) => r.data),
   getLocations: () => api.get('/admin/locations').then((r) => r.data),
   createLocation: (payload) => api.post('/admin/locations', payload).then((r) => r.data),
@@ -56,6 +59,9 @@ export const adminApi = {
   getReports: () => api.get('/admin/reports').then((r) => r.data),
   exportExcel: (params) =>
     api.get('/admin/reports/export', { params, responseType: 'blob' }).then((r) => r.data),
+  getExcelSummary: () => api.get('/admin/excel/summary').then((r) => r.data),
+  exportScopedExcel: (scope) =>
+    api.get('/admin/excel/export', { params: { scope }, responseType: 'blob' }).then((r) => r.data),
   uploadImage: (payload) => api.post('/admin/upload-image', payload).then((r) => r.data),
   getAssetImages: () => api.get('/admin/images').then((r) => r.data),
   saveAssetImage: (payload) => api.put('/admin/images', payload).then((r) => r.data),

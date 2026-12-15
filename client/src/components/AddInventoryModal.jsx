@@ -166,7 +166,7 @@ export default function AddInventoryModal({
           <div>
             <h3 className="text-lg font-bold text-slate-900">Add New Item</h3>
             {isContextLocked && (
-              <p className="text-xs text-indigo-600 font-medium">
+              <p className="text-xs text-orange-600 font-medium">
                 {defaultBlockName} · {defaultFloorName}
                 {defaultDomainGroup ? ` · ${defaultDomainGroup}` : ''}
               </p>
@@ -191,7 +191,7 @@ export default function AddInventoryModal({
                 value={stockName}
                 onChange={(e) => setStockName(e.target.value)}
                 placeholder="Type item name (e.g. Steel Chair, Smart Board, Laser Pointer)"
-                className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
               />
             </div>
 
@@ -203,7 +203,7 @@ export default function AddInventoryModal({
                 <select
                   value={categorySelect}
                   onChange={(e) => setCategorySelect(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
+                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-orange-500"
                 >
                   {MAIN_CATEGORIES.map((c) => (
                     <option key={c} value={c}>
@@ -224,7 +224,7 @@ export default function AddInventoryModal({
                   value={stockType}
                   onChange={(e) => setStockType(e.target.value)}
                   placeholder="e.g. Chair, Projector, Speaker"
-                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
                 />
               </div>
             </div>
@@ -240,7 +240,7 @@ export default function AddInventoryModal({
                   value={customCategory}
                   onChange={(e) => setCustomCategory(e.target.value)}
                   placeholder="e.g. Lab Equipment, Stationery"
-                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
+                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-orange-500"
                 />
               </div>
             )}
@@ -259,7 +259,7 @@ export default function AddInventoryModal({
                 step="1"
                 value={quantity}
                 onChange={(e) => setQuantity(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
+                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-orange-500"
               />
             </div>
             <div>
@@ -267,7 +267,7 @@ export default function AddInventoryModal({
               <select
                 value={condition}
                 onChange={(e) => setCondition(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
+                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-orange-500"
               >
                 <option value="Good">Good</option>
                 <option value="Damaged">Damaged</option>
@@ -285,7 +285,7 @@ export default function AddInventoryModal({
                   onClick={() => setLocationMode('existing')}
                   className={`px-2.5 py-1 rounded-md text-xs font-medium ${
                     locationMode === 'existing'
-                      ? 'bg-indigo-600 text-white'
+                      ? 'bg-orange-600 text-white'
                       : 'bg-white text-slate-600 border border-slate-200'
                   }`}
                 >
@@ -296,7 +296,7 @@ export default function AddInventoryModal({
                   onClick={() => setLocationMode('new')}
                   className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium ${
                     locationMode === 'new'
-                      ? 'bg-indigo-600 text-white'
+                      ? 'bg-orange-600 text-white'
                       : 'bg-white text-slate-600 border border-slate-200'
                   }`}
                 >
@@ -348,7 +348,7 @@ export default function AddInventoryModal({
                   required
                   value={locationId}
                   onChange={(e) => setLocationId(e.target.value)}
-                  className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
+                  className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-orange-500"
                 >
                   <option value="">Select Room / Location...</option>
                   {filteredRooms.map((r) => (
@@ -411,7 +411,7 @@ export default function AddInventoryModal({
               value={specification}
               onChange={(e) => setSpecification(e.target.value)}
               placeholder="Brand, model, or any short note"
-              className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500"
+              className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-orange-500"
             />
           </div>
 
@@ -426,7 +426,7 @@ export default function AddInventoryModal({
             <button
               type="submit"
               disabled={submitting}
-              className="px-5 py-2 text-sm font-semibold text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 disabled:opacity-50"
+              className="px-5 py-2 text-sm font-semibold text-white bg-orange-600 rounded-lg hover:bg-orange-700 disabled:opacity-50"
             >
               {submitting ? 'Adding...' : 'Save Item'}
             </button>

@@ -9,6 +9,7 @@ import {
   Settings,
   ClipboardList,
   BarChart3,
+  FileSpreadsheet,
   SlidersHorizontal,
   LogIn,
   LogOut,
@@ -27,6 +28,7 @@ const publicLinks = [
 ];
 
 const adminLinks = [
+  { to: '/admin/excel', label: 'Excel', icon: FileSpreadsheet },
   { to: '/admin/inventory', label: 'Manage Inventory', icon: SlidersHorizontal },
   { to: '/admin/transactions', label: 'Stock Transactions', icon: ClipboardList },
   { to: '/admin/reports', label: 'Reports & Audit', icon: BarChart3 },
@@ -39,7 +41,7 @@ export default function Sidebar({ open, onClose }) {
   const linkClass = ({ isActive }) =>
     `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
       isActive
-        ? 'bg-indigo-50 text-indigo-700 border border-indigo-100'
+        ? 'bg-orange-50 text-orange-700 border border-orange-100'
         : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
     }`;
 
@@ -47,7 +49,7 @@ export default function Sidebar({ open, onClose }) {
     <div className="flex flex-col h-full bg-white border-r border-slate-200 w-64">
       <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200">
         <Link to="/" className="flex items-center gap-2.5" onClick={onClose}>
-          <div className="w-9 h-9 rounded-lg bg-indigo-600 text-white flex items-center justify-center">
+          <div className="w-9 h-9 rounded-lg bg-orange-600 text-white flex items-center justify-center">
             <Boxes className="w-5 h-5" />
           </div>
           <div>
@@ -90,7 +92,7 @@ export default function Sidebar({ open, onClose }) {
 
         {isAuthenticated && (
           <div>
-            <p className="px-3 mb-2 text-xs font-semibold uppercase tracking-wider text-indigo-500">
+            <p className="px-3 mb-2 text-xs font-semibold uppercase tracking-wider text-orange-500">
               Administration
             </p>
             <nav className="space-y-1">
@@ -117,7 +119,7 @@ export default function Sidebar({ open, onClose }) {
                 <span
                   className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${
                     isAuthenticated
-                      ? 'bg-indigo-100 text-indigo-700'
+                      ? 'bg-orange-100 text-orange-700'
                       : 'bg-slate-200 text-slate-700'
                   }`}
                 >
@@ -141,7 +143,7 @@ export default function Sidebar({ open, onClose }) {
           <Link
             to="/login"
             onClick={onClose}
-            className="w-full flex items-center justify-center gap-2 px-3 py-2 text-sm font-medium text-indigo-700 bg-indigo-50 border border-indigo-200 rounded-lg hover:bg-indigo-100 transition-colors"
+            className="w-full flex items-center justify-center gap-2 px-3 py-2 text-sm font-medium text-orange-700 bg-orange-50 border border-orange-200 rounded-lg hover:bg-orange-100 transition-colors"
           >
             <LogIn className="w-4 h-4" />
             <span>Sign In</span>

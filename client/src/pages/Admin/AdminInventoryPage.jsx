@@ -93,14 +93,14 @@ export default function AdminInventoryPage() {
         <div className="flex flex-wrap gap-2">
           <button
             onClick={() => setShowImages(true)}
-            className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-indigo-700 bg-indigo-50 border border-indigo-200 rounded-lg hover:bg-indigo-100"
+            className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-orange-700 bg-orange-50 border border-orange-200 rounded-lg hover:bg-orange-100"
           >
             <ImageIcon className="w-4 h-4" />
             <span>Manage Pictures</span>
           </button>
           <button
             onClick={() => setShowAdd(true)}
-            className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 shadow-sm"
+            className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-white bg-orange-600 rounded-lg hover:bg-orange-700 shadow-sm"
           >
             <Plus className="w-4 h-4" />
             <span>Add New Inventory</span>
@@ -131,7 +131,7 @@ export default function AdminInventoryPage() {
               type="checkbox"
               checked={reviewOnly}
               onChange={(e) => setReviewOnly(e.target.checked)}
-              className="rounded border-slate-300 text-indigo-600"
+              className="rounded border-slate-300 text-orange-600"
             />
             <span>
               Needs Review ({dashData?.summary?.needsReviewCount || 0})
@@ -142,7 +142,7 @@ export default function AdminInventoryPage() {
 
       {loading ? (
         <div className="py-16 flex items-center justify-center gap-2 text-slate-500">
-          <Loader2 className="w-5 h-5 animate-spin text-indigo-600" />
+          <Loader2 className="w-5 h-5 animate-spin text-orange-600" />
           <span>Loading inventory allocations...</span>
         </div>
       ) : (
@@ -155,7 +155,7 @@ export default function AdminInventoryPage() {
               <button
                 onClick={() => setAdjustItem(row)}
                 title="Increase / Reduce Quantity"
-                className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-100"
+                className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium text-orange-700 bg-orange-50 hover:bg-orange-100 border border-orange-100"
               >
                 <SlidersHorizontal className="w-3.5 h-3.5" />
                 <span>+/- Qty</span>

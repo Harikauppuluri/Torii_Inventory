@@ -97,7 +97,7 @@ export default function InventoryTable({
                 setSearch('');
                 setStockTypeFilter('');
               }}
-              className="mt-2 text-xs font-medium text-indigo-600 hover:text-indigo-700"
+              className="mt-2 text-xs font-medium text-orange-600 hover:text-orange-700"
             >
               Reset filters
             </button>

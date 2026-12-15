@@ -120,8 +120,8 @@ export default function SearchPage() {
               }}
               className={`px-2.5 py-1 rounded-full text-xs font-medium border transition-colors ${
                 q.toLowerCase() === tag.toLowerCase()
-                  ? 'bg-indigo-600 text-white border-indigo-600'
-                  : 'bg-slate-50 text-slate-600 border-slate-200 hover:border-indigo-300'
+                  ? 'bg-orange-600 text-white border-orange-600'
+                  : 'bg-slate-50 text-slate-600 border-slate-200 hover:border-orange-300'
               }`}
             >
               {tag}
@@ -133,7 +133,7 @@ export default function SearchPage() {
       <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
         {loading ? (
           <div className="py-16 flex items-center justify-center gap-2 text-slate-500 text-sm">
-            <Loader2 className="w-5 h-5 animate-spin text-indigo-600" />
+            <Loader2 className="w-5 h-5 animate-spin text-orange-600" />
             <span>Searching inventory...</span>
           </div>
         ) : (data?.results || []).length === 0 ? (
@@ -186,17 +186,17 @@ export default function SearchPage() {
                     </td>
                     <td className="py-2.5 px-4 text-sm">
                       {r.block === 'Staff Usage' ? (
-                        <Link to="/staff-usage" className="text-indigo-600 hover:underline font-medium">
+                        <Link to="/staff-usage" className="text-orange-600 hover:underline font-medium">
                           {r.location}
                         </Link>
                       ) : r.block === 'Available Stock' ? (
-                        <Link to="/available-stock" className="text-indigo-600 hover:underline font-medium">
+                        <Link to="/available-stock" className="text-orange-600 hover:underline font-medium">
                           {r.location}
                         </Link>
                       ) : (
                         <Link
                           to={`/locations/${r.locationId}`}
-                          className="text-indigo-600 hover:underline font-medium"
+                          className="text-orange-600 hover:underline font-medium"
                         >
                           {r.location}
                         </Link>

@@ -54,7 +54,7 @@ export default function ItemBreakdownModal({
         {/* Header */}
         <div className="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-start justify-between gap-4">
           <div>
-            <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-50 text-indigo-700 border border-indigo-100">
+            <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-medium bg-orange-50 text-orange-700 border border-orange-100">
               {category}
             </span>
             <h3 className="mt-1.5 text-xl font-bold text-slate-900">{title}</h3>
@@ -72,11 +72,11 @@ export default function ItemBreakdownModal({
           {/* Quick Totals */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             {floorLocations.length > 0 && (
-              <div className="p-3 rounded-xl bg-indigo-50/70 border border-indigo-100">
-                <div className="text-xs text-indigo-700 font-medium">
+              <div className="p-3 rounded-xl bg-orange-50/70 border border-orange-100">
+                <div className="text-xs text-orange-700 font-medium">
                   On {currentFloorName || 'This Floor'}
                 </div>
-                <div className="mt-1 text-2xl font-bold text-indigo-900">
+                <div className="mt-1 text-2xl font-bold text-orange-900">
                   {formatNumber(item.totalQuantity)}
                 </div>
               </div>
@@ -121,7 +121,7 @@ export default function ItemBreakdownModal({
           {floorLocations.length > 0 && (
             <div>
               <div className="flex items-center gap-2 mb-2.5">
-                <Layers className="w-4 h-4 text-indigo-600" />
+                <Layers className="w-4 h-4 text-orange-600" />
                 <h4 className="text-sm font-semibold text-slate-900">
                   Where present on {currentBlockName} · {currentFloorName}
                 </h4>
@@ -143,7 +143,7 @@ export default function ItemBreakdownModal({
                           <Link
                             to={`/locations/${loc.locationId}`}
                             onClick={onClose}
-                            className="inline-flex items-center gap-1 text-indigo-600 hover:underline"
+                            className="inline-flex items-center gap-1 text-orange-600 hover:underline"
                           >
                             <span>{loc.roomName}</span>
                             <ExternalLink className="w-3 h-3" />
@@ -176,7 +176,7 @@ export default function ItemBreakdownModal({
           {/* Full Campus Breakdown */}
           <div>
             <div className="flex items-center gap-2 mb-2.5">
-              <MapPin className="w-4 h-4 text-indigo-600" />
+              <MapPin className="w-4 h-4 text-orange-600" />
               <h4 className="text-sm font-semibold text-slate-900">
                 All Locations Across Campus
               </h4>
@@ -184,7 +184,7 @@ export default function ItemBreakdownModal({
 
             {loading ? (
               <div className="py-6 flex items-center justify-center gap-2 text-xs text-slate-500">
-                <Loader2 className="w-4 h-4 animate-spin text-indigo-600" />
+                <Loader2 className="w-4 h-4 animate-spin text-orange-600" />
                 <span>Loading campus-wide locations...</span>
               </div>
             ) : (
@@ -210,7 +210,7 @@ export default function ItemBreakdownModal({
                             <Link
                               to={`/locations/${loc.locationId}`}
                               onClick={onClose}
-                              className="text-indigo-600 hover:underline"
+                              className="text-orange-600 hover:underline"
                             >
                               {loc.roomName}
                             </Link>

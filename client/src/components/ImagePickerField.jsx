@@ -48,7 +48,7 @@ export default function ImagePickerField({ value = '', onChange, label = 'Pictur
 
         <div className="flex-1 space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
-            <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 cursor-pointer">
+            <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-orange-50 text-orange-700 border border-orange-200 hover:bg-orange-100 cursor-pointer">
               {uploading ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
               ) : (
@@ -79,7 +79,7 @@ export default function ImagePickerField({ value = '', onChange, label = 'Pictur
             value={value}
             onChange={(e) => onChange(e.target.value)}
             placeholder="Or paste an image URL..."
-            className="w-full px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500"
+            className="w-full px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg focus:ring-2 focus:ring-orange-500"
           />
         </div>
       </div>
