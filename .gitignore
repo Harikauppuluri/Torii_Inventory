@@ -1,10 +1,6 @@
 node_modules/
 dist/
-build/
 .env
-server/.env
-client/.env
+.env.*.local
 *.log
-.mongodb-data/
-server/uploads/*
-!server/uploads/.gitkeep
+.vercel

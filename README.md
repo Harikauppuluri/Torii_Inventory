@@ -1,110 +1,73 @@
-# Torii Block – Inventory Management System
+# Torii Inventory
 
-A full-stack web application for viewing and managing the complete inventory of **Torii Block** and **Examination Block**, migrated from `Torii_Stock_Inventory_Report.xlsx` into MongoDB.
+Inventory management for campus blocks, floors and rooms: role-based access, controlled public share links, bulk Excel import/export, and every label and name configurable from the admin screens.
 
-- **Frontend:** React.js (Vite, React Router, Tailwind CSS, Axios, Lucide React)
-- **Backend:** Node.js + Express.js + JWT + bcrypt + SheetJS (`xlsx`)
-- **Database:** MongoDB + Mongoose (with optional `mongodb-memory-server` fallback for local evaluation)
+**Stack:** Vite + React 19 · TanStack Router (file-based) + Query · Zustand · coss ui (Base UI + Tailwind v4) · Express 5 · Prisma 6 · MongoDB · zod on both sides · deployed as one Vercel project.
 
----
+## Run locally
 
-## Login Credentials & Access Levels
+Prerequisites (pinned, tested with these):
+- Node.js 24.7 (`.nvmrc`; 22 or later works)
+- pnpm 9.4.0 (`corepack enable` picks it up from `packageManager`)
+- Docker 29 with Compose v5, for MongoDB 8 run as a single-node replica set
 
-The system supports **Public Read-Only viewing** (no login required) plus **two seeded login roles** at `/login`:
+Agents: see AGENTS.md / CLAUDE.md for the rules, and DEPLOY.md for the step-by-step production deploy.
 
-| Access Level | Email | Password | Permissions |
-|---|---|---|---|
-| **Admin Login (Full Access)** | `admin@toriiblock.edu` | `Admin@12345` | Add/edit/remove items, `+1`/`-1` & custom quantity adjustments, add new rooms/floors, upload category & item pictures, transfer stock, issue/return staff assets, view private staff records, export Excel reports, and create/manage users. |
-| **Normal User Login (View-Only)** | `user@toriiblock.edu` | `User@12345` | Signed-in read-only access to browse blocks, floors, categories, room breakdowns, available stock, aggregated staff usage, and search. Cannot modify inventory or view private employee device details (`403` enforced on write APIs). |
-| **Public URL (No Login)** | — | — | Same read-only access as Normal User via the shareable link (`/`). |
-
-> **Creating More Users:** Sign in as Admin and open **Users & Settings** (`/admin/settings`) to create additional **Admin** or **Normal User** accounts, reset passwords, switch roles, or enable/disable users.
-
----
-
-## Key Features
-
-1. **Two-Block & Floor-Wise Hierarchy**
-   - **Torii Block:** 1st Floor (Cabins 1–7, Common Inventory, Outdoor, Seminar Hall) & 2nd Floor (Staff Cabin 1, Staff Cabin 2, Hall 206, Outdoor)
-   - **Examination Block:** 2nd Floor & 3rd Floor
-   - **Staff Usage:** Full employee-level assignment tracking for Admins; anonymized aggregated summary for Public/Normal Users
-   - **Available Stock:** Dedicated unassigned stock store (`16` units) reconciled with the `1` floor-tagged Available printer on 1st Floor Torii Block (`17` total available)
-
-2. **Domain-Segregated Categories & Drill-Down**
-   - Top floor selector tabs (`1st Floor`, `2nd Floor`, `3rd Floor`)
-   - Clean vertical categories (`Electronics & Audio-Visual`, `IT & Computing`, `Electrical & Power`, `Fans & Cooling`, `Storage & Fixtures`, `Chairs`, `Tables`, `Lights`)
-   - Category → Sub-Inventory Types → Room-by-Room & Campus-Wide Breakdown
-
-3. **Inbuilt Floor-Level Admin Controls**
-   - **`+ Add Item`** with plain text inputs (no existing-item dropdowns) and **`+ New Room`** creation on any floor
-   - Inline **`- 1`**, **`+ 1`**, **`Add / Reduce`**, **`Edit`** (with inline Add/Reduce quantity + Picture Upload), and **`Remove`** (archives cleanly while preserving `StockTransactions` audit history)
-   - **`Manage Pictures`** modal to upload or update images for any Main Category or Sub-Inventory Item
-
-4. **Excel Data Migration & Validation**
-   - Parses all three worksheets (`Total Stock Summary`, `Iteam-Wise Stock`, `Floor-Wise Reports`)
-   - Migrates and reconciles `1,389` total units (`1,372` issued, `17` available, `91` consolidated items, `30` stock types, `8` damaged units, `20` staff-assigned units)
-
----
-
-## Project Structure
-
-```text
-torii-inventory/
-├── client/                  # React + Vite + Tailwind CSS frontend
-│   └── src/
-│       ├── components/      # Modals, Sidebar, TopNav, GroupedInventoryView, etc.
-│       ├── context/         # AuthContext (Admin / Normal User), ToastContext
-│       ├── layouts/         # Responsive MainLayout
-│       ├── pages/           # Dashboard, Blocks, CategoryPage, Locations, StaffUsage, AvailableStock, Search, Admin, Login
-│       ├── services/        # Axios API client
-│       └── utils/           # Formatting & slug helpers
-├── server/                  # Node.js + Express + Mongoose backend
-│   ├── config/              # MongoDB connection & memory-server fallback
-│   ├── controllers/         # publicController, adminAuthController, adminInventoryController, adminUserController
-│   ├── imports/             # Excel workbook builder & 3-sheet migration/validation script
-│   ├── middleware/          # JWT requireAuth & requireAdmin RBAC middleware
-│   ├── models/              # InventoryItem, Location, InventoryAllocation, StaffAsset, StockTransaction, AdminUser, AssetImage, ImportReport
-│   ├── routes/              # publicRoutes, adminRoutes
-│   ├── services/            # Dynamic metrics & atomic operations
-│   ├── tests/               # Integration test suite (node --test)
-│   └── utils/               # Display normalizer & domain grouping
-├── .env.example
-├── .gitignore
-└── README.md
-```
-
----
-
-## Setup & Running Locally
-
-### 1. Configure Environment
-Copy `.env.example` to `server/.env`:
 ```bash
-cp .env.example server/.env
-```
-Update `MONGO_URI` (or set `USE_IN_MEMORY_FALLBACK=true` for zero-setup local evaluation) and change `JWT_SECRET` and default passwords before production deployment.
-
-### 2. Install Dependencies
-```bash
-cd server && npm install
-cd ../client && npm install
+pnpm install
+cp .env.example .env      # local defaults work as-is
+pnpm db:up                # MongoDB 8 as a single-node replica set (Prisma needs one)
+pnpm db:push              # create indexes / unique constraints
+pnpm db:seed              # import seed/legacy.xlsx (1,389 units, reconciled to the workbook total)
+pnpm dev                  # web http://localhost:5173 · api http://localhost:3001
 ```
 
-### 3. Run Excel Migration & Validation (Optional — auto-seeds on empty DB)
+Sign in with the default admin from `.env` (`harika@torri.com` / `torri@123`). You are asked to change the password on first sign-in.
+
 ```bash
-cd server
-npm run import
+pnpm test        # unit + API tests against a throwaway DB on the local Docker Mongo
+pnpm typecheck
+pnpm build
 ```
 
-### 4. Build Frontend & Start Server
-```bash
-cd client && npm run build
-cd ../server && npm start
-```
-Open **http://localhost:5000** (serves both the React frontend and `/api/*` backend).
+## Deploy (Vercel + MongoDB Atlas)
 
-### 5. Run Automated Tests
-```bash
-cd server
-npm test
+The full runbook is in DEPLOY.md. Short version:
+
+1. In Atlas, create a cluster and a database user, and allow Vercel's egress (or `0.0.0.0/0`) under Network Access.
+2. Set the environment variables in Vercel (Production and Preview):
+   `DATABASE_URL` (the `mongodb+srv://…/torii` string), `JWT_SECRET` (a long random string), `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME`.
+3. Create the indexes once against Atlas: `DATABASE_URL="<atlas uri>" pnpm db:push`, then optionally `pnpm db:seed`.
+4. Deploy (`vercel deploy` or a Git push). `vercel.json` serves the SPA from `dist/` and routes `/api/*` to one Express function (`api/index.ts`).
+
+The first request creates the default roles, fields, settings and admin user if they are missing.
+
+## How it's organised
+
 ```
+api/index.ts          Vercel Function entry (exports the Express app)
+server/               Express API
+  modules/            auth · users/roles · config (settings, locations, categories, fields) · stock · import · share
+  middleware/auth.ts  JWT verification + requirePermission()
+  scripts/            legacy workbook parser + seed
+shared/               used by client AND server: permissions, zod schemas, field config + row schema, Intl formatting
+prisma/schema.prisma  relational-style models (ids + relations) so moving to SQL is mostly a provider change
+src/                  React app. src/ IS the route tree:
+  ~__root.tsx         only files/folders starting with "~" are routes (routeFilePrefix)
+  ~_unauthorized/     public: ~login, ~share/~$token
+  ~_authorized/       signed-in: dashboard, ~stock, ~locations, ~import, ~admin/*, ~account
+                      each route folder holds its own *.api.ts (queries/mutations), hooks and components
+  components/ui/      coss ui primitives        components/   shared building blocks (DataTable, Boundary, …)
+  lib/  stores/       api client, config, Excel, guards · zustand (auth token in memory, theme)
+```
+
+## Key behaviour
+
+- **Auth:** a 15-minute access JWT kept in memory, plus a 7-day refresh token in an httpOnly SameSite=Strict cookie, rotated on every use and stored hashed. Changing a password, role or active status signs the user out everywhere.
+- **Roles:** admins build roles from permission checkboxes (`shared/permissions.ts`). Routes, menus, buttons and the API all check the same keys.
+- **Nothing hard-coded:** block, floor and area names, categories, conditions, column labels and order, and which columns appear in the table and template all live in the database (Admin → Locations / Categories / Fields & labels). Custom fields are supported.
+- **Share links:** read-only, with an optional expiry, revocable, scoped to blocks, floors and categories, with per-link hidden columns. Sensitive fields (e.g. *Issued To*) are never shared. Lookup is by hash; the token is stored AES-256-GCM-encrypted (key derived from `JWT_SECRET`) so admins can copy a link again later. Rotating `JWT_SECRET` keeps old links working but makes them un-copyable.
+- **Bulk import:** the template is generated from the current field config. The browser parses the file in a Web Worker and validates every row with the same zod schema the server re-checks. Rows are uploaded in 250-row chunks, keyed by file hash, so you can resume after a reload or dropped connection, and they stay under Vercel's 4.5 MB body limit. Each chunk is applied once in a transaction. **Add** increases matching lines; **Set** makes each line equal its total in the file.
+- **Export:** the current filtered view, all stock, or a full backup in the import-template layout (re-importable). Workbooks are built in the browser.
+- **History:** every quantity change writes a `StockTxn` (who, what, why, and the line's condition at that moment). Condition changes are logged as a move from one condition to another, and removing stock archives it and logs the removal, so the history can be replayed.
+- **Dashboard trends:** month-end stock by condition (stacked area) and *issued to staff* vs *in store* (lines) are rebuilt from that history (`GET /stock/trends`), plus units by category (ranked bars, top 10 + Other) and the current condition mix. Chart colours: brand orange `#F05E22`, with series and status colours checked for colour-blind separation.

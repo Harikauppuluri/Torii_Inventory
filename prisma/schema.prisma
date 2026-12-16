@@ -1,0 +1,248 @@
+// ponytail: relational-style models (ids + relations, no embedded docs) so a move to Postgres is mostly a provider swap.
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "rhel-openssl-3.0.x"] // rhel = Vercel Functions runtime
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                 String    @id @default(auto()) @map("_id") @db.ObjectId
+  email              String    @unique
+  name               String
+  passwordHash       String
+  mustChangePassword Boolean   @default(false)
+  active             Boolean   @default(true)
+  tokenVersion       Int       @default(0)
+  roleId             String    @db.ObjectId
+  role               Role      @relation(fields: [roleId], references: [id])
+  sessions           Session[]
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+}
+
+model Role {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  name        String   @unique
+  description String   @default("")
+  permissions String[]
+  isSystem    Boolean  @default(false)
+  users       User[]
+  createdAt   DateTime @default(now())
+}
+
+model Session {
+  id          String    @id @default(auto()) @map("_id") @db.ObjectId
+  userId      String    @db.ObjectId
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  refreshHash String    @unique
+  expiresAt   DateTime
+  revokedAt   DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([userId])
+}
+
+model Block {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  name      String   @unique
+  order     Int      @default(0)
+  active    Boolean  @default(true)
+  floors    Floor[]
+  createdAt DateTime @default(now())
+}
+
+model Floor {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  name      String
+  order     Int      @default(0)
+  active    Boolean  @default(true)
+  blockId   String   @db.ObjectId
+  block     Block    @relation(fields: [blockId], references: [id])
+  areas     Area[]
+  createdAt DateTime @default(now())
+
+  @@unique([blockId, name])
+}
+
+enum AreaKind {
+  ROOM
+  STAFF
+  STORE
+}
+
+model Area {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  name      String
+  kind      AreaKind @default(ROOM)
+  order     Int      @default(0)
+  active    Boolean  @default(true)
+  floorId   String   @db.ObjectId
+  floor     Floor    @relation(fields: [floorId], references: [id])
+  stock     Stock[]
+  createdAt DateTime @default(now())
+
+  @@unique([floorId, name])
+}
+
+model Category {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  name      String   @unique
+  order     Int      @default(0)
+  active    Boolean  @default(true)
+  items     Item[]
+  createdAt DateTime @default(now())
+}
+
+model Item {
+  id            String   @id @default(auto()) @map("_id") @db.ObjectId
+  name          String
+  specification String   @default("")
+  categoryId    String   @db.ObjectId
+  category      Category @relation(fields: [categoryId], references: [id])
+  stock         Stock[]
+  createdAt     DateTime @default(now())
+
+  @@unique([categoryId, name, specification])
+}
+
+model Stock {
+  id        String     @id @default(auto()) @map("_id") @db.ObjectId
+  itemId    String     @db.ObjectId
+  item      Item       @relation(fields: [itemId], references: [id])
+  areaId    String     @db.ObjectId
+  area      Area       @relation(fields: [areaId], references: [id])
+  // denormalised for filtering without joins (Mongo has no cross-collection where)
+  floorId    String    @db.ObjectId
+  blockId    String    @db.ObjectId
+  categoryId String    @db.ObjectId
+  quantity  Int
+  condition String     @default("")
+  assignee  String     @default("")
+  issuedAt  DateTime?
+  remarks   String     @default("")
+  extra     Json?
+  archived  Boolean    @default(false)
+  txns      StockTxn[]
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  @@index([blockId, floorId, areaId])
+  @@index([categoryId])
+  @@index([archived])
+}
+
+model StockTxn {
+  id      String   @id @default(auto()) @map("_id") @db.ObjectId
+  stockId String   @db.ObjectId
+  stock   Stock    @relation(fields: [stockId], references: [id])
+  delta     Int
+  condition String   @default("") // the line's condition at that moment → condition mix can be rebuilt for any past date
+  importJobId String? @db.ObjectId // set when written by a bulk import → the import can be undone
+  reason    String
+  userId    String?  @db.ObjectId
+  at        DateTime @default(now())
+
+  @@index([stockId])
+  @@index([at])
+  @@index([importJobId])
+}
+
+model FieldDef {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  key         String   @unique
+  label       String
+  type        String   // text | number | date | select
+  required    Boolean  @default(false)
+  options     String[]
+  order       Int      @default(0)
+  showInTable Boolean  @default(true)
+  inTemplate  Boolean  @default(true)
+  optionStatus Json?   // select fields: option → good | warning | critical | neutral (drives colours)
+  system      Boolean  @default(false) // core field: key/type locked, label editable
+  sensitive   Boolean  @default(false) // hidden from viewers without staff.viewPrivate
+}
+
+model Setting {
+  id    String @id @default(auto()) @map("_id") @db.ObjectId
+  key   String @unique
+  value Json
+}
+
+model ShareLink {
+  id           String    @id @default(auto()) @map("_id") @db.ObjectId
+  name         String
+  tokenHash    String    @unique // lookup
+  tokenEnc     String    @default("") // AES-256-GCM, so admins can copy the link again later
+  blockIds     String[]
+  floorIds     String[]
+  categoryIds  String[]
+  hiddenFields String[]
+  expiresAt    DateTime?
+  revokedAt    DateTime?
+  createdById  String    @db.ObjectId
+  createdAt    DateTime  @default(now())
+}
+
+model ImportJob {
+  id              String      @id @default(auto()) @map("_id") @db.ObjectId
+  fileName        String
+  fileHash        String
+  mode            String      // add | set
+  createMissing   Boolean
+  totalRows       Int
+  chunkSize       Int
+  receivedChunks  Int[]
+  committedChunks Int[]
+  status          String      @default("uploading") // uploading | ready | committing | done | failed | expired | undone
+  summary         Json?
+  userId          String      @db.ObjectId
+  rows            ImportRow[]
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  @@index([fileHash, userId])
+}
+
+model ImportRow {
+  id       String    @id @default(auto()) @map("_id") @db.ObjectId
+  jobId    String    @db.ObjectId
+  job      ImportJob @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  chunk    Int
+  rowIndex Int
+  data     Json
+
+  @@unique([jobId, rowIndex])
+  @@index([jobId, chunk])
+}
+
+/// Staff directory: who assets can be issued to. Stock.assignee holds the person's name.
+model Person {
+  id         String   @id @default(auto()) @map("_id") @db.ObjectId
+  name       String   @unique
+  email      String   @default("")
+  department String   @default("")
+  active     Boolean  @default(true)
+  createdAt  DateTime @default(now())
+}
+
+/// One-time password reset links an admin creates and shares (no email service needed).
+model PasswordReset {
+  id        String    @id @default(auto()) @map("_id") @db.ObjectId
+  userId    String    @db.ObjectId
+  tokenHash String    @unique
+  expiresAt DateTime  // TTL index (see bootstrap) removes it after expiry
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+}
+
+/// Fixed-window counters shared by every server instance (Vercel runs many), for login/brute-force limits.
+model RateLimit {
+  id      String   @id @default(auto()) @map("_id") @db.ObjectId
+  key     String   @unique
+  count   Int
+  resetAt DateTime // TTL index (see bootstrap) removes expired windows
+}
