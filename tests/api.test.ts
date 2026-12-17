@@ -274,3 +274,36 @@ describe('import undo, activity log, cleanup', () => {
     expect(await prisma.importRow.count({ where: { jobId: job.id } })).toBe(0)
   })
 })
+
+describe('stock images', () => {
+  it('accepts http(s) URLs or empty, rejects other schemes, keeps the photo on transfer, hides it via share links', async () => {
+    const a = await seedArea('Image Block', 'F', 'Room A')
+    const b = (await request(app).post('/api/admin/areas').set(auth(admin)).send({ name: 'Room B', floorId: a.floorId })).body
+    const base = { areaId: a.areaId, categoryName: 'Projectors', itemName: 'Epson', quantity: 2 }
+    expect((await request(app).post('/api/stock').set(auth(admin)).send({ ...base, imageUrl: 'javascript:alert(1)' })).status).toBe(400)
+    expect((await request(app).post('/api/stock').set(auth(admin)).send({ ...base, imageUrl: 'data:image/png;base64,AAAA' })).status).toBe(400)
+    const line = (await request(app).post('/api/stock').set(auth(admin)).send({ ...base, imageUrl: 'https://example.com/epson.jpg' }).expect(201)).body
+    expect(line.imageUrl).toBe('https://example.com/epson.jpg')
+
+    await request(app).post(`/api/stock/${line.id}/transfer`).set(auth(admin)).send({ toAreaId: b.id, quantity: 1 }).expect(204)
+    const moved = (await request(app).get(`/api/stock?areaId=${b.id}`).set(auth(admin))).body.rows[0]
+    expect(moved.imageUrl).toBe('https://example.com/epson.jpg')
+
+    const cleared = (await request(app).put(`/api/stock/${line.id}`).set(auth(admin)).send({ ...base, quantity: 1, imageUrl: '' }).expect(200)).body
+    expect(cleared.imageUrl).toBe('')
+
+    const link = (await request(app).post('/api/share-links').set(auth(admin)).send({ name: 'No images', blockIds: [a.blockId], hiddenFields: ['image'] })).body
+    const shared = (await request(app).get(`/api/public/${link.token}/stock`)).body.rows
+    expect(shared.every((r: Record<string, unknown>) => !('imageUrl' in r))).toBe(true)
+  })
+  it('upload says clearly when blob storage is not configured, and refuses non-images', async () => {
+    const token = process.env.BLOB_READ_WRITE_TOKEN
+    delete process.env.BLOB_READ_WRITE_TOKEN
+    const off = await request(app).post('/api/uploads/image').set(auth(admin)).set('content-type', 'image/png').send(Buffer.from('x'))
+    expect(off.status).toBe(503)
+    process.env.BLOB_READ_WRITE_TOKEN = 'test-token'
+    const bad = await request(app).post('/api/uploads/image').set(auth(admin)).set('content-type', 'image/svg+xml').send(Buffer.from('<svg/>'))
+    expect(bad.status).toBe(415) // SVG can carry scripts: not accepted
+    if (token) process.env.BLOB_READ_WRITE_TOKEN = token; else delete process.env.BLOB_READ_WRITE_TOKEN
+  })
+})

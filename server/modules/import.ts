@@ -214,7 +214,7 @@ async function applyRows(tx: Tx, rows: ImportRowData[], opts: { jobId: string; m
   const itemId = new Map(items.map((i) => [itemKey(i.categoryId, i.name, i.specification), i.id]))
 
   // 3. Group rows into stock lines (item + area + condition + assignee), the same identity manual entry uses.
-  type Line = { itemId: string; categoryId: string; areaId: string; condition: string; assignee: string; quantity: number; issuedAt: Date | null; remarks: string; extra: Record<string, unknown> }
+  type Line = { itemId: string; categoryId: string; areaId: string; condition: string; assignee: string; quantity: number; issuedAt: Date | null; remarks: string; imageUrl: string; extra: Record<string, unknown> }
   const lines = new Map<string, Line>()
   for (const r of resolved) {
     const id = itemId.get(itemKey(r.categoryId, r.name, r.specification))!
@@ -228,6 +228,7 @@ async function applyRows(tx: Tx, rows: ImportRowData[], opts: { jobId: string; m
       quantity: (prev?.quantity ?? 0) + r.d.quantity, // duplicate rows in a file add up (a count file lists each unit/line)
       issuedAt: r.d.issuedAt ? new Date(r.d.issuedAt) : prev?.issuedAt ?? null,
       remarks: r.d.remarks || prev?.remarks || '',
+      imageUrl: r.d.image || prev?.imageUrl || '',
       extra: { ...prev?.extra, ...extra },
     })
   }
@@ -250,7 +251,7 @@ async function applyRows(tx: Tx, rows: ImportRowData[], opts: { jobId: string; m
       await tx.stock.update({
         where: { id: cur.id },
         data: {
-          quantity, ...(l.issuedAt && { issuedAt: l.issuedAt }), ...(l.remarks && { remarks: l.remarks }),
+          quantity, ...(l.issuedAt && { issuedAt: l.issuedAt }), ...(l.remarks && { remarks: l.remarks }), ...(l.imageUrl && { imageUrl: l.imageUrl }),
           ...(Object.keys(l.extra).length && { extra: { ...((cur.extra as object) ?? {}), ...l.extra } as Prisma.InputJsonValue }),
         },
       })
@@ -260,7 +261,7 @@ async function applyRows(tx: Tx, rows: ImportRowData[], opts: { jobId: string; m
       const floorId = areaFloor.get(l.areaId)!
       creates.push({
         id, itemId: l.itemId, categoryId: l.categoryId, areaId: l.areaId, floorId, blockId: floorBlock.get(floorId)!,
-        quantity: l.quantity, condition: l.condition, assignee: l.assignee, issuedAt: l.issuedAt, remarks: l.remarks, extra: l.extra as Prisma.InputJsonValue,
+        quantity: l.quantity, condition: l.condition, assignee: l.assignee, issuedAt: l.issuedAt, remarks: l.remarks, imageUrl: l.imageUrl, extra: l.extra as Prisma.InputJsonValue,
       })
       txns.push({ stockId: id, delta: l.quantity, condition: l.condition, reason: opts.reason, userId: opts.userId, importJobId: opts.jobId })
     }

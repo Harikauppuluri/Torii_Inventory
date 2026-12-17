@@ -12,6 +12,7 @@ import { importRouter } from './modules/import.js'
 import { shareAdminRouter, publicRouter } from './modules/share.js'
 import { peopleRouter } from './modules/people.js'
 import { activityRouter } from './modules/activity.js'
+import { uploadsRouter } from './modules/uploads.js'
 import { cleanup } from './maintenance.js'
 import { requirePermission } from './middleware/auth.js'
 
@@ -37,6 +38,7 @@ api.use('/import', importRouter)
 api.use('/share-links', shareAdminRouter)
 api.use('/people', peopleRouter)
 api.use('/activity', activityRouter)
+api.use('/uploads', uploadsRouter)
 // Manual / scheduled housekeeping (also runs automatically after sign-ins).
 api.post('/maintenance/cleanup', requirePermission('settings.manage'), async (_req, res) => { res.json(await cleanup()) })
 api.use(() => { throw notFound('Endpoint') })

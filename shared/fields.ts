@@ -18,13 +18,14 @@ export interface FieldDefDTO {
 // Core field keys the code relies on. Labels/order/visibility are data (seeded below, editable in Admin → Fields).
 export const CORE_KEYS = [
   'block', 'floor', 'area', 'category', 'item', 'specification',
-  'quantity', 'condition', 'assignee', 'issuedAt', 'remarks',
+  'quantity', 'condition', 'assignee', 'issuedAt', 'remarks', 'image',
 ] as const
 export type CoreKey = (typeof CORE_KEYS)[number]
 export const isCoreKey = (k: string): k is CoreKey => (CORE_KEYS as readonly string[]).includes(k)
 
 // Seed defaults only — inserted once, then owned by the database.
 export const DEFAULT_FIELDS: Omit<FieldDefDTO, 'order'>[] = [
+  { key: 'image', label: 'Image', type: 'text', required: false, options: [], showInTable: true, inTemplate: true, system: true, sensitive: false },
   { key: 'block', label: 'Block', type: 'text', required: true, options: [], showInTable: true, inTemplate: true, system: true, sensitive: false },
   { key: 'floor', label: 'Floor', type: 'text', required: true, options: [], showInTable: true, inTemplate: true, system: true, sensitive: false },
   { key: 'area', label: 'Area', type: 'text', required: true, options: [], showInTable: true, inTemplate: true, system: true, sensitive: false },
@@ -49,7 +50,12 @@ const excelDate = z.preprocess((v) => {
 
 const str = z.preprocess((v) => (v == null ? '' : String(v).trim()), z.string())
 
+/** http(s) URL or empty. Anything else (javascript:, data:, file:) is rejected so it can never end up in an <img src>. */
+export const imageUrlSchema = z.preprocess((v) => (v == null ? '' : String(v).trim()),
+  z.union([z.literal(''), z.url({ protocol: /^https?$/, error: 'Must be an http(s) image link' }).max(2000)]))
+
 function fieldSchema(f: FieldDefDTO): z.ZodType {
+  if (f.key === 'image') return imageUrlSchema
   switch (f.type) {
     case 'number': {
       const n = z.preprocess(
@@ -85,7 +91,7 @@ export function buildRowSchema(fields: FieldDefDTO[]) {
 export type ImportRowData = Record<string, unknown> & {
   block: string; floor: string; area: string; category: string; item: string
   specification?: string; quantity: number; condition?: string; assignee?: string
-  issuedAt?: Date | string; remarks?: string
+  issuedAt?: Date | string; remarks?: string; image?: string
 }
 
 /** Header text → field key, ignoring case/spaces/punctuation. */

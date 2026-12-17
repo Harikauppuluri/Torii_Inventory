@@ -23,6 +23,7 @@ export function cellValue(f: FieldDTO, r: StockRow): string | number | Date | nu
     case 'assignee': return r.assignee ?? ''
     case 'issuedAt': return r.issuedAt ? new Date(r.issuedAt as unknown as string) : null
     case 'remarks': return r.remarks ?? ''
+    case 'image': return r.imageUrl ?? ''
     default: {
       const v = r.extra?.[f.key]
       if (v === undefined || v === null) return null

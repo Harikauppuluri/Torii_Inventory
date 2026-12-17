@@ -31,7 +31,7 @@ export const stockHistoryQuery = (id: string) =>
 
 export interface StockInput {
   areaId: string; categoryId?: string; categoryName?: string; itemName: string; specification: string
-  quantity: number; condition: string; assignee: string; issuedAt?: string | null; remarks: string; extra: Record<string, unknown>
+  quantity: number; condition: string; assignee: string; issuedAt?: string | null; remarks: string; imageUrl: string; extra: Record<string, unknown>
 }
 
 function useInvalidate() {

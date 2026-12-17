@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { ALL_PERMISSIONS } from './permissions.js'
+import { imageUrlSchema } from './fields.js'
 
 const id = z.string().regex(/^[a-f0-9]{24}$/i, 'Invalid id')
 export const objectId = id
@@ -92,6 +93,7 @@ export const stockInputSchema = z.object({
   assignee: z.string().trim().default(''),
   issuedAt: z.coerce.date().nullish(),
   remarks: z.string().trim().default(''),
+  imageUrl: imageUrlSchema.default(''),
   extra: z.record(z.string(), z.unknown()).default({}),
 }).refine((v) => v.categoryId || v.categoryName, { message: 'Category is required', path: ['categoryId'] })
 

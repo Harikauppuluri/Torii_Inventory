@@ -1,4 +1,7 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
+import { StockImage } from '@/components/stock-image'
+import { useCan } from '@/stores/auth.store'
+import { StockPreview } from './stock-preview'
 import { Badge } from '@/components/ui/badge'
 import { Truncated } from '@/components/truncated'
 import type { Column } from '@/components/data-table'
@@ -9,6 +12,7 @@ import type { Status } from '@shared/schemas'
 
 // Column widths per core key; custom fields share a default. Fixed widths = symmetric, predictable table.
 const WIDTH: Record<string, number> = {
+  image: 76,
   block: 130, floor: 110, area: 160, category: 150, item: 220, specification: 200,
   quantity: 96, condition: 120, assignee: 150, issuedAt: 120, remarks: 200,
 }
@@ -33,8 +37,24 @@ function customCell(f: FieldDTO, v: unknown): ReactNode {
   return String(v)
 }
 
+/** Thumbnail that opens the item preview. Editing in the preview only for users with stock.edit. */
+function ImageCell({ row, ctx }: { row: StockRow; ctx: ColumnContext }) {
+  const [open, setOpen] = useState(false)
+  const editable = useCan('stock.edit')
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)} aria-label={`Preview ${row.item.name}`}
+        className="block rounded-md outline-none ring-offset-1 ring-offset-background hover:ring-2 hover:ring-primary focus-visible:ring-2 focus-visible:ring-ring">
+        <StockImage url={row.imageUrl} alt={row.item.name} className="size-9" />
+      </button>
+      {open && <StockPreview row={row} ctx={ctx} editable={editable} onClose={() => setOpen(false)} />}
+    </>
+  )
+}
+
 function cellFor(f: FieldDTO, r: StockRow, ctx: ColumnContext): ReactNode {
   switch (f.key) {
+    case 'image': return <ImageCell row={r} ctx={ctx} />
     case 'block': return r.block.name
     case 'floor': return r.floor.name
     case 'area':

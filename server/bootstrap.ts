@@ -22,9 +22,10 @@ async function ensureTtlIndexes() {
 
 /** Idempotent: inserts defaults only where missing. Runs once per cold start. */
 async function ensureDefaults() {
-  if ((await prisma.fieldDef.count()) === 0) {
-    await prisma.fieldDef.createMany({ data: DEFAULT_FIELDS.map((f, order) => ({ ...f, order })) })
-  }
+  // Create any core field the database doesn't have yet (new core fields reach existing installs); never touch edited ones.
+  const have = new Set((await prisma.fieldDef.findMany({ select: { key: true } })).map((f) => f.key))
+  const missing = DEFAULT_FIELDS.map((f, order) => ({ ...f, order: f.key === 'image' ? -1 : order })).filter((f) => !have.has(f.key)) // image: first column
+  if (missing.length) await prisma.fieldDef.createMany({ data: missing })
   const condition = await prisma.fieldDef.findUnique({ where: { key: 'condition' } })
   if (condition && !condition.optionStatus) await prisma.fieldDef.update({ where: { key: 'condition' }, data: { optionStatus: DEFAULT_CONDITION_STATUS } })
   await ensureTtlIndexes().catch((e) => console.warn('[bootstrap] TTL indexes:', e.message))

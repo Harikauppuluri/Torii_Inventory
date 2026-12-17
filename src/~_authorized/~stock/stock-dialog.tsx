@@ -11,6 +11,7 @@ import { NumberField, NumberFieldDecrement, NumberFieldGroup, NumberFieldIncreme
 import { FilterSelect } from '@/components/filter-select'
 import { SuggestInput } from '@/components/suggest-input'
 import { DatePicker } from '@/components/date-picker'
+import { ImagePicker } from '@/components/stock-image'
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { ApiError, api, qs } from '@/lib/api'
 import { useConfig, type FieldDTO } from '@/lib/config'
@@ -59,6 +60,7 @@ export function StockDialog({ open, onOpenChange, row, defaults }: {
     assignee: row?.assignee ?? '',
     issuedAt: toDateInput(row?.issuedAt as unknown as string),
     remarks: row?.remarks ?? '',
+    imageUrl: row?.imageUrl ?? '',
     extra: (row?.extra ?? {}) as Record<string, unknown>,
   })
   const set = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) => setForm((f) => ({ ...f, [k]: v }))
@@ -90,6 +92,7 @@ export function StockDialog({ open, onOpenChange, row, defaults }: {
       assignee: form.assignee.trim(),
       issuedAt: form.issuedAt || null,
       remarks: form.remarks.trim(),
+      imageUrl: form.imageUrl,
       extra: form.extra,
     }
     save.mutate(body, { onSuccess: () => onOpenChange(false) })
@@ -175,6 +178,9 @@ export function StockDialog({ open, onOpenChange, row, defaults }: {
               {custom.map((f) => field(f.key, (
                 <CustomInput f={f} value={form.extra[f.key]} onChange={(v) => set('extra', { ...form.extra, [f.key]: v })} />
               )))}
+              {field('image', (
+                <ImagePicker value={form.imageUrl} alt={form.itemName || 'Item'} onChange={(url) => set('imageUrl', url)} />
+              ), { name: 'imageUrl', className: 'sm:col-span-2' })}
               {field('remarks', (
                 <Textarea value={form.remarks} onChange={(e) => set('remarks', e.target.value)} rows={2} />
               ), { className: 'sm:col-span-2' })}

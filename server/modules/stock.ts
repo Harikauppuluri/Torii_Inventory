@@ -4,6 +4,8 @@ import type { Prisma } from '@prisma/client'
 import { prisma } from '../prisma.js'
 import { HttpError, param, parse } from '../http.js'
 import { can, requirePermission } from '../middleware/auth.js'
+import { deleteBlob } from './uploads.js'
+import { imageUrlSchema } from '../../shared/fields.js'
 import { adjustSchema, issueSchema, returnSchema, stockInputSchema, stockQuerySchema, transferSchema, type StockQuery } from '../../shared/schemas.js'
 
 type Tx = Prisma.TransactionClient
@@ -66,6 +68,7 @@ export function toRow(s: StockWithRefs, hidden: Set<string>) {
     assignee: s.assignee,
     issuedAt: s.issuedAt,
     remarks: s.remarks,
+    imageUrl: s.imageUrl,
     specification: s.item.specification,
     extra,
     updatedAt: s.updatedAt,
@@ -76,6 +79,7 @@ export function toRow(s: StockWithRefs, hidden: Set<string>) {
     block: s.area.floor.block,
   }
   for (const k of ['assignee', 'issuedAt', 'remarks', 'condition', 'specification'] as const) if (hidden.has(k)) delete (row as Partial<typeof row>)[k]
+  if (hidden.has('image')) delete (row as Partial<typeof row>).imageUrl
   return row
 }
 export type StockRow = ReturnType<typeof toRow>
@@ -192,7 +196,7 @@ async function findLine(tx: Tx, itemId: string, areaId: string, condition: strin
 
 export async function addToLine(
   tx: Tx,
-  input: { itemId: string; categoryId: string; areaId: string; quantity: number; condition: string; assignee: string; issuedAt?: Date | null; remarks?: string; extra?: Record<string, unknown> },
+  input: { itemId: string; categoryId: string; areaId: string; quantity: number; condition: string; assignee: string; issuedAt?: Date | null; remarks?: string; imageUrl?: string; extra?: Record<string, unknown> },
   reason: string, userId?: string, at?: Date,
 ) {
   const area = await areaRefs(tx, input.areaId)
@@ -204,6 +208,7 @@ export async function addToLine(
         quantity: { increment: input.quantity },
         ...(input.issuedAt && { issuedAt: input.issuedAt }),
         ...(input.remarks && { remarks: input.remarks }),
+        ...(input.imageUrl && !line.imageUrl && { imageUrl: input.imageUrl }), // a line keeps its own photo
         ...(input.extra && Object.keys(input.extra).length && { extra: { ...((line.extra as object) ?? {}), ...input.extra } as Prisma.InputJsonValue }),
       },
     })
@@ -214,7 +219,7 @@ export async function addToLine(
     data: {
       itemId: input.itemId, categoryId: input.categoryId, areaId: area.id, floorId: area.floorId, blockId: area.floor.blockId,
       quantity: input.quantity, condition: input.condition, assignee: input.assignee,
-      issuedAt: input.issuedAt ?? null, remarks: input.remarks ?? '', extra: (input.extra ?? {}) as Prisma.InputJsonValue,
+      issuedAt: input.issuedAt ?? null, remarks: input.remarks ?? '', imageUrl: input.imageUrl ?? '', extra: (input.extra ?? {}) as Prisma.InputJsonValue,
     },
   })
   await writeTxn(tx, { stockId: s.id, delta: input.quantity, condition: s.condition, reason, userId, at })
@@ -268,6 +273,7 @@ stockRouter.put('/:id', requirePermission('stock.edit'), async (req, res) => {
   const id = param(req, 'id')
   const input = parse(stockInputSchema, req.body)
   const extra = await validateExtra(input.extra)
+  let replaced = ''
   await prisma.$transaction(async (tx) => {
     const current = await tx.stock.findUniqueOrThrow({ where: { id } })
     const cat = await resolveCategory(tx, input.categoryId, input.categoryName)
@@ -280,9 +286,10 @@ stockRouter.put('/:id', requirePermission('stock.edit'), async (req, res) => {
       data: {
         itemId: item.id, categoryId: cat.id, areaId: area.id, floorId: area.floorId, blockId: area.floor.blockId,
         quantity: input.quantity, condition: input.condition, assignee: input.assignee,
-        issuedAt: input.issuedAt ?? null, remarks: input.remarks, extra: extra as Prisma.InputJsonValue,
+        issuedAt: input.issuedAt ?? null, remarks: input.remarks, imageUrl: input.imageUrl, extra: extra as Prisma.InputJsonValue,
       },
     })
+    replaced = current.imageUrl !== input.imageUrl ? current.imageUrl : ''
     const userId = req.user!.id
     if (current.condition !== input.condition) {
       // A condition change moves units from one condition to another in the history.
@@ -292,6 +299,18 @@ stockRouter.put('/:id', requirePermission('stock.edit'), async (req, res) => {
       await writeTxn(tx, { stockId: id, delta: input.quantity - current.quantity, condition: input.condition, reason: 'Edited', userId })
     }
   })
+  // The old photo goes only if no other line still uses it (transfers/issues share the same file).
+  if (replaced && !(await prisma.stock.count({ where: { imageUrl: replaced } }))) await deleteBlob(replaced)
+  res.json(await refetch(id, req))
+})
+
+// Set or clear just the photo (used by the preview). Separate from PUT so hidden fields are never round-tripped.
+stockRouter.patch('/:id/image', requirePermission('stock.edit'), async (req, res) => {
+  const id = param(req, 'id')
+  const { imageUrl } = parse(z.object({ imageUrl: imageUrlSchema }), req.body)
+  const before = await prisma.stock.findUniqueOrThrow({ where: { id }, select: { imageUrl: true } })
+  await prisma.stock.update({ where: { id }, data: { imageUrl } })
+  if (before.imageUrl && before.imageUrl !== imageUrl && !(await prisma.stock.count({ where: { imageUrl: before.imageUrl } }))) await deleteBlob(before.imageUrl)
   res.json(await refetch(id, req))
 })
 

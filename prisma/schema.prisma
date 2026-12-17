@@ -124,6 +124,7 @@ model Stock {
   assignee  String     @default("")
   issuedAt  DateTime?
   remarks   String     @default("")
+  imageUrl  String     @default("") // public Vercel Blob URL or a pasted http(s) URL
   extra     Json?
   archived  Boolean    @default(false)
   txns      StockTxn[]
