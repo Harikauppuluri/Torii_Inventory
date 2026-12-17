@@ -542,6 +542,14 @@ test('18. Admin can add new staff employee inventory with calendar dates, edit i
   assert.equal(editRes.data.staffAsset.issuedDate, '2026-12-02');
   assert.ok(String(editRes.data.staffAsset.returnDate).startsWith('2026-12-25'));
 
+  const publicRes = await api('/api/public/staff-assets/summary');
+  assert.equal(publicRes.status, 200);
+  assert.equal(JSON.stringify(publicRes.data).includes('New Staff User'), false);
+  const hpRow = publicRes.data.aggregatedItems.find((i) => i.stockName === 'HP ProBook G10');
+  assert.ok(hpRow);
+  assert.ok(hpRow.issuedDates.includes('2026-12-02'));
+  assert.ok(hpRow.returnDates.includes('2026-12-25'));
+
   const delRes = await api(`/api/admin/staff-assets/${id}`, {
     method: 'DELETE',
     auth: true,

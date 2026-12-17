@@ -711,6 +711,8 @@ exports.getStaffAssetsSummary = async (req, res, next) => {
           goodQuantity: 0,
           damagedQuantity: 0,
           notReturnedQuantity: 0,
+          issuedDates: new Set(),
+          returnDates: new Set(),
         });
       }
       const entry = grouped.get(key);
@@ -720,6 +722,16 @@ exports.getStaffAssetsSummary = async (req, res, next) => {
       if (sa.returnStatus === 'Not Returned') {
         entry.notReturnedQuantity += qty;
       }
+      if (sa.issuedDate && String(sa.issuedDate).trim()) {
+        const rawIssued = String(sa.issuedDate).trim();
+        entry.issuedDates.add(/^\d{4}-\d{2}-\d{2}T/.test(rawIssued) ? rawIssued.slice(0, 10) : rawIssued);
+      }
+      if (sa.returnDate) {
+        const rd = new Date(sa.returnDate);
+        if (!Number.isNaN(rd.getTime())) {
+          entry.returnDates.add(rd.toISOString().slice(0, 10));
+        }
+      }
     }
 
     res.json({
@@ -728,9 +740,15 @@ exports.getStaffAssetsSummary = async (req, res, next) => {
       totalQuantity,
       goodCount,
       damagedCount,
-      aggregatedItems: Array.from(grouped.values()).sort(
-        (a, b) => b.totalQuantity - a.totalQuantity || a.stockName.localeCompare(b.stockName)
-      ),
+      aggregatedItems: Array.from(grouped.values())
+        .map((e) => ({
+          ...e,
+          issuedDates: Array.from(e.issuedDates).sort(),
+          returnDates: Array.from(e.returnDates).sort(),
+        }))
+        .sort(
+          (a, b) => b.totalQuantity - a.totalQuantity || a.stockName.localeCompare(b.stockName)
+        ),
     });
   } catch (err) {
     next(err);

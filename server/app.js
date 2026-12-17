@@ -25,11 +25,24 @@ function createApp() {
     })
   );
 
-  const allowedOrigin = process.env.CLIENT_URL || 'http://localhost:5173';
+  const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:5173')
+    .split(',')
+    .map((o) => o.trim())
+    .filter(Boolean);
+  if (process.env.VERCEL_URL) {
+    allowedOrigins.push(`https://${process.env.VERCEL_URL}`);
+  }
+
   app.use(
     cors({
       origin: (origin, callback) => {
-        if (!origin || origin === allowedOrigin || origin.startsWith('http://localhost:') || origin.startsWith('http://127.0.0.1:')) {
+        if (
+          !origin ||
+          allowedOrigins.includes(origin) ||
+          origin.startsWith('http://localhost:') ||
+          origin.startsWith('http://127.0.0.1:') ||
+          /\.vercel\.app$/i.test(new URL(origin).hostname)
+        ) {
           callback(null, true);
         } else {
           callback(new Error('Not allowed by CORS'));
@@ -44,11 +57,17 @@ function createApp() {
     app.use(morgan('dev'));
   }
 
-  const uploadsDir = path.join(__dirname, 'uploads');
-  if (!fs.existsSync(uploadsDir)) {
-    fs.mkdirSync(uploadsDir, { recursive: true });
+  const uploadsDir = process.env.VERCEL
+    ? '/tmp/torii_uploads'
+    : path.join(__dirname, 'uploads');
+  try {
+    if (!fs.existsSync(uploadsDir)) {
+      fs.mkdirSync(uploadsDir, { recursive: true });
+    }
+    app.use('/uploads', express.static(uploadsDir));
+  } catch {
+    // Read-only filesystem fallback
   }
-  app.use('/uploads', express.static(uploadsDir));
 
   app.get('/api/health', (_req, res) => {
     res.json({ status: 'ok', service: 'torii-inventory-api' });

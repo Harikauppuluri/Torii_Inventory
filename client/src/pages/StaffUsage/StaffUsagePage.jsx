@@ -7,7 +7,6 @@ import {
   Plus,
   Edit3,
   Trash2,
-  Calendar,
 } from 'lucide-react';
 import { publicApi, adminApi } from '../../services/api';
 import { useFetch } from '../../hooks/useFetch';
@@ -15,20 +14,9 @@ import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import SearchBar from '../../components/SearchBar';
 import ReturnStaffModal from '../../components/ReturnStaffModal';
-import StaffAssetModal from '../../components/StaffAssetModal';
+import StaffAssetModal, { toDateInputValue } from '../../components/StaffAssetModal';
 import ConfirmationDialog from '../../components/ConfirmationDialog';
 import { formatNumber, getStatusBadgeClass } from '../../utils/formatters';
-
-function formatDisplayDate(val) {
-  if (!val) return '—';
-  if (val instanceof Date && !Number.isNaN(val.getTime())) {
-    return val.toISOString().slice(0, 10);
-  }
-  const s = String(val).trim();
-  if (!s) return '—';
-  if (/^\d{4}-\d{2}-\d{2}T/.test(s)) return s.slice(0, 10);
-  return s;
-}
 
 export default function StaffUsagePage() {
   const { isAdmin } = useAuth();
@@ -39,6 +27,7 @@ export default function StaffUsagePage() {
   const [editTarget, setEditTarget] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
+  const [savingDateId, setSavingDateId] = useState('');
 
   const { data: summaryData, loading: sumLoading, reload: reloadSummary } = useFetch(
     () => publicApi.getStaffSummary(),
@@ -68,6 +57,24 @@ export default function StaffUsagePage() {
     reloadSummary();
     reloadAdminStaff();
     reloadAvail();
+  };
+
+  const handleInlineDateChange = async (sa, field, value) => {
+    setSavingDateId(`${sa._id}-${field}`);
+    try {
+      await adminApi.updateStaffAsset(sa._id, {
+        [field]: value || (field === 'returnDate' ? null : ''),
+        reason: `Updated ${field === 'issuedDate' ? 'issued date' : 'return date'} via calendar`,
+      });
+      addToast(
+        `${field === 'issuedDate' ? 'Issued Date' : 'Return Date'} updated for ${sa.employeeName}.`
+      );
+      refreshAll();
+    } catch (err) {
+      addToast(err.response?.data?.error || 'Failed to update date', 'error');
+    } finally {
+      setSavingDateId('');
+    }
   };
 
   const handleDeleteConfirm = async () => {
@@ -203,16 +210,24 @@ export default function StaffUsagePage() {
                       {sa.specification || '—'}
                     </td>
                     <td className="py-3 px-4 text-xs text-slate-700 whitespace-nowrap">
-                      <span className="inline-flex items-center gap-1">
-                        <Calendar className="w-3.5 h-3.5 text-orange-500" />
-                        <span>{formatDisplayDate(sa.issuedDate)}</span>
-                      </span>
+                      <input
+                        type="date"
+                        aria-label={`Issued Date for ${sa.employeeName}`}
+                        value={toDateInputValue(sa.issuedDate)}
+                        disabled={savingDateId === `${sa._id}-issuedDate`}
+                        onChange={(e) => handleInlineDateChange(sa, 'issuedDate', e.target.value)}
+                        className="px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-orange-500 disabled:opacity-50"
+                      />
                     </td>
                     <td className="py-3 px-4 text-xs text-slate-700 whitespace-nowrap">
-                      <span className="inline-flex items-center gap-1">
-                        <Calendar className="w-3.5 h-3.5 text-slate-400" />
-                        <span>{formatDisplayDate(sa.returnDate)}</span>
-                      </span>
+                      <input
+                        type="date"
+                        aria-label={`Return Date for ${sa.employeeName}`}
+                        value={toDateInputValue(sa.returnDate)}
+                        disabled={savingDateId === `${sa._id}-returnDate`}
+                        onChange={(e) => handleInlineDateChange(sa, 'returnDate', e.target.value)}
+                        className="px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-orange-500 disabled:opacity-50"
+                      />
                     </td>
                     <td className="py-3 px-4">
                       <span
@@ -280,6 +295,8 @@ export default function StaffUsagePage() {
                   <th className="py-3 px-4">Stock Type</th>
                   <th className="py-3 px-4">Item Name</th>
                   <th className="py-3 px-4 text-right">Issued Quantity</th>
+                  <th className="py-3 px-4">Issued Date</th>
+                  <th className="py-3 px-4">Return Date</th>
                   <th className="py-3 px-4 text-right">Good Condition</th>
                   <th className="py-3 px-4 text-right">Damaged</th>
                 </tr>
@@ -291,6 +308,12 @@ export default function StaffUsagePage() {
                     <td className="py-3 px-4 font-medium text-slate-900">{row.stockName}</td>
                     <td className="py-3 px-4 text-right font-bold text-slate-900">
                       {formatNumber(row.totalQuantity)}
+                    </td>
+                    <td className="py-3 px-4 text-xs text-slate-600 whitespace-nowrap">
+                      {row.issuedDates?.length ? row.issuedDates.join(', ') : '—'}
+                    </td>
+                    <td className="py-3 px-4 text-xs text-slate-600 whitespace-nowrap">
+                      {row.returnDates?.length ? row.returnDates.join(', ') : '—'}
                     </td>
                     <td className="py-3 px-4 text-right text-emerald-700 font-medium">
                       {formatNumber(row.goodQuantity)}

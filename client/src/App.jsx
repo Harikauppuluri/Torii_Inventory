@@ -29,7 +29,12 @@ function ProtectedAdminRoute({ children }) {
     );
   }
   if (!isAuthenticated) {
-    const target = encodeURIComponent(location.pathname + location.search);
+    const rawTarget = location.pathname + location.search;
+    const resolvedTarget =
+      location.pathname === '/adminn' || location.pathname === '/admin'
+        ? '/admin/inventory'
+        : rawTarget;
+    const target = encodeURIComponent(resolvedTarget);
     return <Navigate to={`/login?redirect=${target}`} replace />;
   }
   return children;
@@ -120,6 +125,22 @@ export default function App() {
               }
             />
 
+            <Route
+              path="/admin"
+              element={
+                <ProtectedAdminRoute>
+                  <Navigate to="/admin/inventory" replace />
+                </ProtectedAdminRoute>
+              }
+            />
+            <Route
+              path="/adminn"
+              element={
+                <ProtectedAdminRoute>
+                  <Navigate to="/admin/inventory" replace />
+                </ProtectedAdminRoute>
+              }
+            />
             <Route
               path="/admin/excel"
               element={

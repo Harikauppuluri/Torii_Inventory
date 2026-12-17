@@ -1606,6 +1606,11 @@ exports.uploadImage = async (req, res, next) => {
       return res.status(400).json({ error: 'Image must be 5 MB or smaller.' });
     }
 
+    // On serverless hosts (e.g., Vercel), store validated data URL directly in MongoDB so images persist
+    if (process.env.VERCEL) {
+      return res.status(201).json({ imageUrl: dataUrl });
+    }
+
     const uploadsDir = path.join(__dirname, '..', 'uploads');
     if (!fs.existsSync(uploadsDir)) {
       fs.mkdirSync(uploadsDir, { recursive: true });

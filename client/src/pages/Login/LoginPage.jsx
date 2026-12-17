@@ -10,6 +10,7 @@ export default function LoginPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const redirectTarget = searchParams.get('redirect') || '';
+  const isAdminPortalIntent = redirectTarget.startsWith('/admin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -25,10 +26,14 @@ export default function LoginPage() {
       addToast(
         isAdminRole
           ? 'Signed in to Administrator Mode'
+          : isAdminPortalIntent
+          ? 'Normal Users have view-only access. Sign in as Admin to open the Admin Portal.'
           : `Signed in as ${user.name} (View-Only)`
       );
-      if (isAdminRole && redirectTarget && redirectTarget.startsWith('/')) {
-        navigate(redirectTarget, { replace: true });
+      if (isAdminRole) {
+        navigate(redirectTarget && redirectTarget.startsWith('/') ? redirectTarget : '/admin/inventory', {
+          replace: true,
+        });
       } else {
         navigate('/', { replace: true });
       }
@@ -47,8 +52,14 @@ export default function LoginPage() {
             <Lock className="w-5 h-5" />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-slate-900">Sign In</h1>
-            <p className="text-xs text-slate-500">Torii Block Inventory Management</p>
+            <h1 className="text-xl font-bold text-slate-900">
+              {isAdminPortalIntent ? 'Admin Portal Sign In' : 'Sign In'}
+            </h1>
+            <p className="text-xs text-slate-500">
+              {isAdminPortalIntent
+                ? 'Administrator credentials required to access /adminn portal'
+                : 'Torii Block Inventory Management'}
+            </p>
           </div>
         </div>
 
