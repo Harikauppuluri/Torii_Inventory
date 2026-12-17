@@ -341,11 +341,15 @@ async function ensureDefaultAdmin() {
 }
 
 async function runExcelMigration({ xlsxPath = OUTPUT_XLSX, clearExisting = true } = {}) {
-  if (!fs.existsSync(xlsxPath)) {
-    buildSourceWorkbook(xlsxPath);
+  let targetXlsx = xlsxPath;
+  if (!fs.existsSync(targetXlsx)) {
+    if (process.env.VERCEL || process.env.VERCEL_ENV) {
+      targetXlsx = '/tmp/Torii_Stock_Inventory_Report.xlsx';
+    }
+    buildSourceWorkbook(targetXlsx);
   }
 
-  const workbook = XLSX.readFile(xlsxPath);
+  const workbook = XLSX.readFile(targetXlsx);
   const summaryData = parseSummarySheet(workbook.Sheets['Total Stock Summary']);
   const itemWiseRows = parseItemWiseSheet(workbook.Sheets['Iteam-Wise Stock']);
   const floorSections = parseFloorWiseSheet(workbook.Sheets['Floor-Wise Reports']);

@@ -7,6 +7,7 @@ const Location = require('./models/Location');
 const { runExcelMigration } = require('./imports/migrateExcel');
 
 const PORT = process.env.PORT || 5000;
+const isVercel = Boolean(process.env.VERCEL || process.env.VERCEL_ENV);
 let initPromise = null;
 
 async function ensureInitialized() {
@@ -33,10 +34,10 @@ async function ensureInitialized() {
 }
 
 const app = createApp({
-  ensureDb: require.main === module ? null : ensureInitialized,
+  ensureDb: isVercel || require.main !== module ? ensureInitialized : null,
 });
 
-if (require.main === module) {
+if (!isVercel && require.main === module) {
   ensureInitialized()
     .then(() => {
       app.listen(PORT, () => {

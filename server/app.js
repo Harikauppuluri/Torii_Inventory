@@ -11,17 +11,6 @@ const { notFound, errorHandler } = require('./middleware/errorHandler');
 function createApp({ ensureDb = null } = {}) {
   const app = express();
 
-  if (ensureDb) {
-    app.use('/api', async (_req, _res, next) => {
-      try {
-        await ensureDb();
-        next();
-      } catch (err) {
-        next(err);
-      }
-    });
-  }
-
   app.use(
     helmet({
       crossOriginResourcePolicy: { policy: 'cross-origin' },
@@ -81,8 +70,24 @@ function createApp({ ensureDb = null } = {}) {
   }
 
   app.get('/api/health', (_req, res) => {
-    res.json({ status: 'ok', service: 'torii-inventory-api' });
+    res.json({
+      status: 'ok',
+      service: 'torii-inventory-api',
+      vercel: Boolean(process.env.VERCEL || process.env.VERCEL_ENV),
+      hasMongoUri: Boolean(process.env.MONGO_URI || process.env.MONGODB_URI),
+    });
   });
+
+  if (ensureDb) {
+    app.use('/api', async (_req, _res, next) => {
+      try {
+        await ensureDb();
+        next();
+      } catch (err) {
+        next(err);
+      }
+    });
+  }
 
   app.use('/api/public', publicRoutes);
   app.use('/api/admin', adminRoutes);

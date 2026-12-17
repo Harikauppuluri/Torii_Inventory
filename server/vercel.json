@@ -1,0 +1,8 @@
+{
+  "functions": {
+    "**/*.js": {
+      "includeFiles": "imports/**",
+      "maxDuration": 30
+    }
+  }
+}
