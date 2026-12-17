@@ -15,6 +15,17 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const data = error?.response?.data;
+    if (data && data.error && typeof data.error === 'object') {
+      data.error = data.error.message || data.error.code || JSON.stringify(data.error);
+    }
+    return Promise.reject(error);
+  }
+);
+
 export const publicApi = {
   getDashboard: () => api.get('/public/dashboard').then((r) => r.data),
   getBlocks: () => api.get('/public/blocks').then((r) => r.data),

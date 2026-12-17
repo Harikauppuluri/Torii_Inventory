@@ -10,7 +10,7 @@ process.env.ADMIN_EMAIL = 'admin@toriiblock.edu';
 process.env.ADMIN_PASSWORD = 'Admin@12345';
 
 const { connectDB, disconnectDB } = require('../config/db');
-const { createApp } = require('../app');
+const { createApp } = require('../createApp');
 const { runExcelMigration } = require('../imports/migrateExcel');
 const Location = require('../models/Location');
 

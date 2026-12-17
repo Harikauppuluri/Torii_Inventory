@@ -12,7 +12,9 @@ export function useFetch(fetcher, deps = []) {
       const result = await fetcher();
       setData(result);
     } catch (err) {
-      setError(err.response?.data?.error || err.message || 'Failed to load data');
+      const raw = err.response?.data?.error ?? err.response?.data?.message ?? err.message;
+      const msg = typeof raw === 'string' ? raw : raw?.message || raw?.code || 'Failed to load data';
+      setError(msg);
     } finally {
       setLoading(false);
     }

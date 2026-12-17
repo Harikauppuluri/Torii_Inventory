@@ -2,7 +2,7 @@ const path = require('path');
 require('dotenv').config({ path: path.join(__dirname, '.env') });
 
 const { connectDB } = require('./config/db');
-const { createApp } = require('./app');
+const { createApp } = require('./createApp');
 const Location = require('./models/Location');
 const { runExcelMigration } = require('./imports/migrateExcel');
 
