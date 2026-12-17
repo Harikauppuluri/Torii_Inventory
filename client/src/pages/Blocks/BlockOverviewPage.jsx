@@ -21,6 +21,7 @@ import SearchBar from '../../components/SearchBar';
 import GroupedInventoryView from '../../components/GroupedInventoryView';
 import AddInventoryModal from '../../components/AddInventoryModal';
 import { formatNumber, slugifyCategory } from '../../utils/formatters';
+import { normalizeBlockKey } from '../../utils/swrCache';
 
 export default function BlockOverviewPage() {
   const { blockId } = useParams();
@@ -31,7 +32,8 @@ export default function BlockOverviewPage() {
 
   const { data, loading, error, reload } = useFetch(
     () => publicApi.getBlockFloors(blockId),
-    [blockId]
+    [blockId],
+    { cacheKey: `public:floors:${normalizeBlockKey(blockId)}` }
   );
 
   const { data: adminLocData, reload: reloadLocs } = useFetch(

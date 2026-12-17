@@ -30,10 +30,21 @@ function redactPrivateIdentifiers(text = '', isStaffUsage = false) {
 }
 
 async function getDashboardMetrics() {
-  const allocations = await InventoryAllocation.find({ status: { $ne: 'Archived' }, quantity: { $gt: 0 } })
-    .populate('inventoryItemId')
-    .populate('locationId')
-    .lean();
+  const [allocations, items, locations, staffActiveCount] = await Promise.all([
+    InventoryAllocation.find({ status: { $ne: 'Archived' }, quantity: { $gt: 0 } })
+      .select('inventoryItemId locationId quantity status condition isAvailableUnit')
+      .lean(),
+    InventoryItem.find({})
+      .select('_id stockType isArchived quantity')
+      .lean(),
+    Location.find({})
+      .select('_id blockName floorName inventorySection roomName locationType sortOrder')
+      .lean(),
+    StaffAsset.countDocuments({ returnStatus: { $ne: 'Returned' } }),
+  ]);
+
+  const itemMap = new Map(items.map((i) => [String(i._id), i]));
+  const locMap = new Map(locations.map((l) => [String(l._id), l]));
 
   let totalInventory = 0;
   let issuedInventory = 0;
@@ -50,8 +61,8 @@ async function getDashboardMetrics() {
     const qty = Number(alloc.quantity) || 0;
     if (qty <= 0) continue;
 
-    const item = alloc.inventoryItemId;
-    const loc = alloc.locationId;
+    const item = itemMap.get(String(alloc.inventoryItemId));
+    const loc = locMap.get(String(alloc.locationId));
     const avail = isAvailableRecord(alloc);
     const dmg = isDamagedRecord(alloc);
 
@@ -121,8 +132,10 @@ async function getDashboardMetrics() {
     }
   }
 
-  const distinctItems = await InventoryItem.countDocuments({ isArchived: { $ne: true }, quantity: { $gt: 0 } });
-  const staffActiveCount = await StaffAsset.countDocuments({ returnStatus: { $ne: 'Returned' } });
+  const distinctItems = items.reduce(
+    (count, it) => (it.isArchived !== true && (Number(it.quantity) || 0) > 0 ? count + 1 : count),
+    0
+  );
 
   return {
     totalInventory,
@@ -182,11 +195,81 @@ async function runAtomicOperation(workFn) {
   return workFn(null);
 }
 
+function buildBlocksHierarchy(locations = [], locationTotals = []) {
+  const locMetricsMap = new Map(locationTotals.map((l) => [String(l.locationId), l]));
+  const blocks = {};
+  for (const loc of locations) {
+    if (!blocks[loc.blockName]) {
+      blocks[loc.blockName] = {
+        blockName: loc.blockName,
+        slug: loc.blockName.toLowerCase().replace(/\s+/g, '-'),
+        totalUnits: 0,
+        issuedUnits: 0,
+        availableUnits: 0,
+        damagedUnits: 0,
+        floors: {},
+      };
+    }
+    const blk = blocks[loc.blockName];
+    const m = locMetricsMap.get(String(loc._id)) || { total: 0, issued: 0, available: 0, damaged: 0 };
+
+    blk.totalUnits += m.total;
+    blk.issuedUnits += m.issued;
+    blk.availableUnits += m.available;
+    blk.damagedUnits += m.damaged;
+
+    if (!blk.floors[loc.floorName]) {
+      blk.floors[loc.floorName] = {
+        floorName: loc.floorName,
+        totalUnits: 0,
+        issuedUnits: 0,
+        availableUnits: 0,
+        damagedUnits: 0,
+        sections: {},
+      };
+    }
+    const flr = blk.floors[loc.floorName];
+    flr.totalUnits += m.total;
+    flr.issuedUnits += m.issued;
+    flr.availableUnits += m.available;
+    flr.damagedUnits += m.damaged;
+
+    if (!flr.sections[loc.inventorySection]) {
+      flr.sections[loc.inventorySection] = {
+        sectionName: loc.inventorySection,
+        totalUnits: 0,
+        rooms: [],
+      };
+    }
+    const sec = flr.sections[loc.inventorySection];
+    sec.totalUnits += m.total;
+    sec.rooms.push({
+      locationId: loc._id,
+      roomName: loc.roomName,
+      originalLocationName: loc.originalLocationName,
+      locationType: loc.locationType,
+      totalUnits: m.total,
+      issuedUnits: m.issued,
+      availableUnits: m.available,
+      damagedUnits: m.damaged,
+    });
+  }
+
+  return Object.values(blocks).map((b) => ({
+    ...b,
+    floors: Object.values(b.floors).map((f) => ({
+      ...f,
+      sections: Object.values(f.sections),
+    })),
+  }));
+}
+
 module.exports = {
   isDamagedRecord,
   isAvailableRecord,
   redactPrivateIdentifiers,
   getDashboardMetrics,
+  buildBlocksHierarchy,
   recalculateItemTotalQuantity,
   runAtomicOperation,
 };

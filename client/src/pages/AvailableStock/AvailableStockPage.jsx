@@ -4,7 +4,9 @@ import { useFetch } from '../../hooks/useFetch';
 import { formatNumber, getStatusBadgeClass } from '../../utils/formatters';
 
 export default function AvailableStockPage() {
-  const { data, loading, error } = useFetch(() => publicApi.getAvailableStock(), []);
+  const { data, loading, error } = useFetch(() => publicApi.getAvailableStock(), [], {
+    cacheKey: 'public:available-stock',
+  });
 
   if (loading) {
     return (

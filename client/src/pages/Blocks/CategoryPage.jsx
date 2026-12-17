@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { publicApi, adminApi } from '../../services/api';
 import { useFetch } from '../../hooks/useFetch';
+import { normalizeBlockKey } from '../../utils/swrCache';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import SearchBar from '../../components/SearchBar';
@@ -55,7 +56,8 @@ export default function CategoryPage() {
 
   const { data, loading, error, reload } = useFetch(
     () => publicApi.getBlockFloors(blockId),
-    [blockId]
+    [blockId],
+    { cacheKey: `public:floors:${normalizeBlockKey(blockId)}` }
   );
 
   const { data: adminLocData, reload: reloadLocs } = useFetch(

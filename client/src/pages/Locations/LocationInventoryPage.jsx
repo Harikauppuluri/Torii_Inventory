@@ -26,7 +26,8 @@ export default function LocationInventoryPage() {
   const { addToast } = useToast();
   const { data, loading, error, reload } = useFetch(
     () => publicApi.getLocationInventory(locationId),
-    [locationId]
+    [locationId],
+    { cacheKey: `public:location:${locationId}` }
   );
 
   const { data: adminLocData } = useFetch(

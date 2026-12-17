@@ -31,7 +31,8 @@ export default function StaffUsagePage() {
 
   const { data: summaryData, loading: sumLoading, reload: reloadSummary } = useFetch(
     () => publicApi.getStaffSummary(),
-    []
+    [],
+    { cacheKey: 'public:staff-summary' }
   );
 
   const {

@@ -11,6 +11,7 @@ import {
 import { publicApi } from '../../services/api';
 import { useFetch } from '../../hooks/useFetch';
 import { useAuth } from '../../context/AuthContext';
+import { normalizeBlockKey } from '../../utils/swrCache';
 import SearchBar from '../../components/SearchBar';
 import { formatNumber, getStatusBadgeClass } from '../../utils/formatters';
 
@@ -27,7 +28,8 @@ export default function FloorSectionPage() {
 
   const { data, loading, error } = useFetch(
     () => publicApi.getBlockFloors(blockId),
-    [blockId]
+    [blockId],
+    { cacheKey: `public:floors:${normalizeBlockKey(blockId)}` }
   );
 
   const activeFloor = useMemo(() => {

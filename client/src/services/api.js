@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { clearSwrCache, normalizeBlockKey, runDeduped } from '../utils/swrCache';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
@@ -16,7 +17,13 @@ api.interceptors.request.use((config) => {
 });
 
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    const method = (response?.config?.method || 'get').toLowerCase();
+    if (method !== 'get' && method !== 'head') {
+      clearSwrCache();
+    }
+    return response;
+  },
   (error) => {
     const data = error?.response?.data;
     if (data && data.error && typeof data.error === 'object') {
@@ -26,18 +33,46 @@ api.interceptors.response.use(
   }
 );
 
+let prefetched = false;
+
 export const publicApi = {
-  getDashboard: () => api.get('/public/dashboard').then((r) => r.data),
-  getBlocks: () => api.get('/public/blocks').then((r) => r.data),
-  getBlockFloors: (blockId) => api.get(`/public/blocks/${blockId}/floors`).then((r) => r.data),
+  getDashboard: () =>
+    runDeduped('public:dashboard', () => api.get('/public/dashboard').then((r) => r.data)),
+  getBlocks: () =>
+    runDeduped('public:blocks', () => api.get('/public/blocks').then((r) => r.data)),
+  getBlockFloors: (blockId) =>
+    runDeduped(`public:floors:${normalizeBlockKey(blockId)}`, () =>
+      api.get(`/public/blocks/${blockId}/floors`).then((r) => r.data)
+    ),
   getLocationInventory: (locationId) =>
-    api.get(`/public/locations/${locationId}/inventory`).then((r) => r.data),
+    runDeduped(`public:location:${locationId}`, () =>
+      api.get(`/public/locations/${locationId}/inventory`).then((r) => r.data)
+    ),
   searchInventory: (params) => api.get('/public/inventory/search', { params }).then((r) => r.data),
   getItemBreakdown: (params) =>
     api.get('/public/inventory/breakdown', { params }).then((r) => r.data),
   getItemById: (id) => api.get(`/public/inventory/item/${id}`).then((r) => r.data),
-  getAvailableStock: () => api.get('/public/available-stock').then((r) => r.data),
-  getStaffSummary: () => api.get('/public/staff-assets/summary').then((r) => r.data),
+  getAvailableStock: () =>
+    runDeduped('public:available-stock', () => api.get('/public/available-stock').then((r) => r.data)),
+  getStaffSummary: () =>
+    runDeduped('public:staff-summary', () =>
+      api.get('/public/staff-assets/summary').then((r) => r.data)
+    ),
+  prefetchCore: () => {
+    if (prefetched) return;
+    prefetched = true;
+    const run = () => {
+      publicApi.getBlockFloors('torii-block').catch(() => {});
+      publicApi.getBlockFloors('examination-block').catch(() => {});
+      publicApi.getAvailableStock().catch(() => {});
+      publicApi.getStaffSummary().catch(() => {});
+    };
+    if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
+      window.requestIdleCallback(run, { timeout: 1500 });
+    } else {
+      setTimeout(run, 150);
+    }
+  },
 };
 
 export const adminApi = {

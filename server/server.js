@@ -16,7 +16,7 @@ async function ensureInitialized() {
       const dbInfo = await connectDB();
       console.log(`[DB] Connected (${dbInfo.mode})`);
 
-      const existingLocations = await Location.countDocuments({});
+      const existingLocations = await Location.estimatedDocumentCount();
       if (existingLocations === 0) {
         console.log('[Seed] Database is empty — running initial Excel migration...');
         const report = await runExcelMigration({ clearExisting: false });

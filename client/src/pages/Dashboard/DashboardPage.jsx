@@ -1,5 +1,6 @@
+import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Users, PackageCheck, ChevronRight, Loader2, ShieldCheck } from 'lucide-react';
+import { Users, PackageCheck, ChevronRight, ShieldCheck } from 'lucide-react';
 import { publicApi } from '../../services/api';
 import { useFetch } from '../../hooks/useFetch';
 import { useAuth } from '../../context/AuthContext';
@@ -7,24 +8,49 @@ import DashboardCards from '../../components/DashboardCards';
 import BlockCards from '../../components/BlockCards';
 import { formatNumber } from '../../utils/formatters';
 
+function DashboardSkeleton() {
+  return (
+    <div className="space-y-5 animate-pulse">
+      <div>
+        <div className="h-6 w-48 bg-slate-200 rounded" />
+        <div className="h-3.5 w-72 bg-slate-100 rounded mt-2" />
+      </div>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        {[1, 2, 3, 4].map((i) => (
+          <div key={i} className="bg-white border border-slate-200 rounded-xl p-5 h-24">
+            <div className="h-3 w-24 bg-slate-100 rounded" />
+            <div className="h-7 w-16 bg-slate-200 rounded mt-3" />
+          </div>
+        ))}
+      </div>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {[1, 2].map((i) => (
+          <div key={i} className="bg-white border border-slate-200 rounded-xl p-5 h-44">
+            <div className="h-5 w-36 bg-slate-200 rounded" />
+            <div className="h-3 w-52 bg-slate-100 rounded mt-3" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export default function DashboardPage() {
   const { isAuthenticated } = useAuth();
   const { data: dash, loading: dashLoading, error: dashError } = useFetch(
     () => publicApi.getDashboard(),
-    []
-  );
-  const { data: blocksData, loading: blocksLoading } = useFetch(
-    () => publicApi.getBlocks(),
-    []
+    [],
+    { cacheKey: 'public:dashboard' }
   );
 
-  if (dashLoading || blocksLoading) {
-    return (
-      <div className="flex items-center justify-center py-24 text-slate-500 gap-2">
-        <Loader2 className="w-5 h-5 animate-spin text-orange-600" />
-        <span>Loading inventory...</span>
-      </div>
-    );
+  useEffect(() => {
+    if (dash) {
+      publicApi.prefetchCore();
+    }
+  }, [dash]);
+
+  if (dashLoading && !dash) {
+    return <DashboardSkeleton />;
   }
 
   if (dashError) {
@@ -35,7 +61,7 @@ export default function DashboardPage() {
     );
   }
 
-  const blocks = blocksData?.blocks || [];
+  const blocks = dash?.blocks || [];
   const staffBlock = blocks.find((b) => b.blockName === 'Staff Usage');
   const availBlock = blocks.find((b) => b.blockName === 'Available Stock');
 

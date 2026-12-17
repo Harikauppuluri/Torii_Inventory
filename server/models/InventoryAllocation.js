@@ -63,5 +63,7 @@ const inventoryAllocationSchema = new mongoose.Schema(
 );
 
 inventoryAllocationSchema.index({ locationId: 1, inventoryItemId: 1 });
+inventoryAllocationSchema.index({ status: 1, quantity: 1 });
+inventoryAllocationSchema.index({ locationId: 1, status: 1, quantity: 1 });
 
 module.exports = mongoose.model('InventoryAllocation', inventoryAllocationSchema);

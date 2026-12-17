@@ -1,23 +1,24 @@
-import { Component } from 'react';
+import { Component, Suspense, lazy } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
 import MainLayout from './layouts/MainLayout';
 import DashboardPage from './pages/Dashboard/DashboardPage';
-import BlockOverviewPage from './pages/Blocks/BlockOverviewPage';
-import CategoryPage from './pages/Blocks/CategoryPage';
-import FloorSectionPage from './pages/Blocks/FloorSectionPage';
-import LocationInventoryPage from './pages/Locations/LocationInventoryPage';
-import StaffUsagePage from './pages/StaffUsage/StaffUsagePage';
-import AvailableStockPage from './pages/AvailableStock/AvailableStockPage';
-import SearchPage from './pages/Search/SearchPage';
-import LoginPage from './pages/Login/LoginPage';
-import AdminInventoryPage from './pages/Admin/AdminInventoryPage';
-import AdminTransactionsPage from './pages/Admin/AdminTransactionsPage';
-import AdminReportsPage from './pages/Admin/AdminReportsPage';
-import AdminSettingsPage from './pages/Admin/AdminSettingsPage';
-import AdminExcelPage from './pages/Admin/AdminExcelPage';
-import EditPortalPage from './pages/Admin/EditPortalPage';
+
+const BlockOverviewPage = lazy(() => import('./pages/Blocks/BlockOverviewPage'));
+const CategoryPage = lazy(() => import('./pages/Blocks/CategoryPage'));
+const FloorSectionPage = lazy(() => import('./pages/Blocks/FloorSectionPage'));
+const LocationInventoryPage = lazy(() => import('./pages/Locations/LocationInventoryPage'));
+const StaffUsagePage = lazy(() => import('./pages/StaffUsage/StaffUsagePage'));
+const AvailableStockPage = lazy(() => import('./pages/AvailableStock/AvailableStockPage'));
+const SearchPage = lazy(() => import('./pages/Search/SearchPage'));
+const LoginPage = lazy(() => import('./pages/Login/LoginPage'));
+const AdminInventoryPage = lazy(() => import('./pages/Admin/AdminInventoryPage'));
+const AdminTransactionsPage = lazy(() => import('./pages/Admin/AdminTransactionsPage'));
+const AdminReportsPage = lazy(() => import('./pages/Admin/AdminReportsPage'));
+const AdminSettingsPage = lazy(() => import('./pages/Admin/AdminSettingsPage'));
+const AdminExcelPage = lazy(() => import('./pages/Admin/AdminExcelPage'));
+const EditPortalPage = lazy(() => import('./pages/Admin/EditPortalPage'));
 
 function ProtectedAdminRoute({ children }) {
   const { isAuthenticated, loading } = useAuth();
@@ -74,7 +75,14 @@ export default function App() {
       <ToastProvider>
       <AuthProvider>
         <BrowserRouter>
-          <Routes>
+          <Suspense
+            fallback={
+              <div className="min-h-screen bg-slate-50 flex items-center justify-center text-sm text-slate-500">
+                Loading view...
+              </div>
+            }
+          >
+            <Routes>
             <Route path="/login" element={<LoginPage />} />
 
             <Route
@@ -238,7 +246,8 @@ export default function App() {
             />
 
             <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
+            </Routes>
+          </Suspense>
         </BrowserRouter>
       </AuthProvider>
     </ToastProvider>

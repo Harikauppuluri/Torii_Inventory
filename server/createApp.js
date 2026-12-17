@@ -7,6 +7,7 @@ const morgan = require('morgan');
 const publicRoutes = require('./routes/publicRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 const { notFound, errorHandler } = require('./middleware/errorHandler');
+const { invalidatePublicCache } = require('./utils/responseCache');
 
 function createApp({ ensureDb = null } = {}) {
   const app = express();
@@ -90,6 +91,16 @@ function createApp({ ensureDb = null } = {}) {
   }
 
   app.use('/api/public', publicRoutes);
+  app.use('/api/admin', (req, res, next) => {
+    if (req.method !== 'GET' && req.method !== 'HEAD') {
+      res.on('finish', () => {
+        if (res.statusCode < 400) {
+          invalidatePublicCache();
+        }
+      });
+    }
+    next();
+  });
   app.use('/api/admin', adminRoutes);
 
   const clientDistPath = path.join(__dirname, '..', 'client', 'dist');
