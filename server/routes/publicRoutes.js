@@ -3,6 +3,15 @@ const publicController = require('../controllers/publicController');
 
 const router = express.Router();
 
+router.use((req, res, next) => {
+  if (req.query._fresh) {
+    res.set('Cache-Control', 'no-store');
+  } else if (process.env.VERCEL || process.env.NODE_ENV === 'production') {
+    res.set('Cache-Control', 'public, max-age=0, s-maxage=15, stale-while-revalidate=60');
+  }
+  next();
+});
+
 router.get('/dashboard', publicController.getDashboard);
 router.get('/blocks', publicController.getBlocks);
 router.get('/blocks/:blockId/floors', publicController.getBlockFloors);

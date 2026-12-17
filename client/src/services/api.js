@@ -1,5 +1,11 @@
 import axios from 'axios';
-import { clearSwrCache, normalizeBlockKey, runDeduped } from '../utils/swrCache';
+import {
+  clearSwrCache,
+  markFreshWindow,
+  normalizeBlockKey,
+  runDeduped,
+  shouldBypassEdgeCache,
+} from '../utils/swrCache';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
@@ -9,6 +15,19 @@ const api = axios.create({
 });
 
 api.interceptors.request.use((config) => {
+  const url = String(config.url || '');
+  const isPublic = url.startsWith('/public');
+  if (isPublic) {
+    config.withCredentials = false;
+    if (config.headers?.Authorization) {
+      delete config.headers.Authorization;
+    }
+    if (shouldBypassEdgeCache()) {
+      config.params = { ...(config.params || {}), _fresh: Date.now() };
+    }
+    return config;
+  }
+
   const token = localStorage.getItem('torii_admin_token');
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
@@ -21,6 +40,9 @@ api.interceptors.response.use(
     const method = (response?.config?.method || 'get').toLowerCase();
     if (method !== 'get' && method !== 'head') {
       clearSwrCache();
+      if (!String(response?.config?.url || '').includes('/login')) {
+        markFreshWindow();
+      }
     }
     return response;
   },
@@ -32,8 +54,6 @@ api.interceptors.response.use(
     return Promise.reject(error);
   }
 );
-
-let prefetched = false;
 
 export const publicApi = {
   getDashboard: () =>
@@ -58,21 +78,6 @@ export const publicApi = {
     runDeduped('public:staff-summary', () =>
       api.get('/public/staff-assets/summary').then((r) => r.data)
     ),
-  prefetchCore: () => {
-    if (prefetched) return;
-    prefetched = true;
-    const run = () => {
-      publicApi.getBlockFloors('torii-block').catch(() => {});
-      publicApi.getBlockFloors('examination-block').catch(() => {});
-      publicApi.getAvailableStock().catch(() => {});
-      publicApi.getStaffSummary().catch(() => {});
-    };
-    if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
-      window.requestIdleCallback(run, { timeout: 1500 });
-    } else {
-      setTimeout(run, 150);
-    }
-  },
 };
 
 export const adminApi = {

@@ -1,7 +1,8 @@
 const memoryCache = new Map();
 const inFlightRequests = new Map();
-const STORAGE_PREFIX = 'torii_swr_v1:';
-const STORAGE_MAX_AGE_MS = 5 * 60 * 1000; // 5 minutes across soft reloads
+const STORAGE_PREFIX = 'torii_swr_v2:';
+const FRESH_UNTIL_KEY = 'torii_fresh_until';
+const STORAGE_MAX_AGE_MS = 10 * 60 * 1000; // 10 minutes soft stale-while-revalidate
 
 export function normalizeBlockKey(blockId = '') {
   const cleaned = decodeURIComponent(String(blockId)).toLowerCase().trim();
@@ -14,18 +15,49 @@ export function normalizeBlockKey(blockId = '') {
   return cleaned;
 }
 
+function getStorage() {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+export function markFreshWindow(durationMs = 65000) {
+  const store = getStorage();
+  if (!store) return;
+  try {
+    store.setItem(FRESH_UNTIL_KEY, String(Date.now() + durationMs));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function shouldBypassEdgeCache() {
+  const store = getStorage();
+  if (!store) return false;
+  try {
+    const until = Number(store.getItem(FRESH_UNTIL_KEY) || 0);
+    return until > Date.now();
+  } catch {
+    return false;
+  }
+}
+
 export function getCacheSync(key) {
-  if (!key) return null;
+  if (!key || shouldBypassEdgeCache()) return null;
   const mem = memoryCache.get(key);
   if (mem && Date.now() - mem.ts < STORAGE_MAX_AGE_MS) {
     return mem.data;
   }
+  const store = getStorage();
+  if (!store) return null;
   try {
-    const raw = sessionStorage.getItem(STORAGE_PREFIX + key);
+    const raw = store.getItem(STORAGE_PREFIX + key);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     if (!parsed || Date.now() - parsed.ts > STORAGE_MAX_AGE_MS) {
-      sessionStorage.removeItem(STORAGE_PREFIX + key);
+      store.removeItem(STORAGE_PREFIX + key);
       return null;
     }
     memoryCache.set(key, parsed);
@@ -39,8 +71,10 @@ export function setCacheEntry(key, data) {
   if (!key) return;
   const entry = { data, ts: Date.now() };
   memoryCache.set(key, entry);
+  const store = getStorage();
+  if (!store) return;
   try {
-    sessionStorage.setItem(STORAGE_PREFIX + key, JSON.stringify(entry));
+    store.setItem(STORAGE_PREFIX + key, JSON.stringify(entry));
   } catch {
     // Ignore storage quota exceeded errors for large block payloads
   }
@@ -67,11 +101,13 @@ export function runDeduped(key, fetcher) {
 export function clearSwrCache() {
   memoryCache.clear();
   inFlightRequests.clear();
+  const store = getStorage();
+  if (!store) return;
   try {
-    for (let i = sessionStorage.length - 1; i >= 0; i -= 1) {
-      const k = sessionStorage.key(i);
+    for (let i = store.length - 1; i >= 0; i -= 1) {
+      const k = store.key(i);
       if (k && k.startsWith(STORAGE_PREFIX)) {
-        sessionStorage.removeItem(k);
+        store.removeItem(k);
       }
     }
   } catch {

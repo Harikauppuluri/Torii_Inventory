@@ -1,4 +1,3 @@
-import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Users, PackageCheck, ChevronRight, ShieldCheck } from 'lucide-react';
 import { publicApi } from '../../services/api';
@@ -42,12 +41,6 @@ export default function DashboardPage() {
     [],
     { cacheKey: 'public:dashboard' }
   );
-
-  useEffect(() => {
-    if (dash) {
-      publicApi.prefetchCore();
-    }
-  }, [dash]);
 
   if (dashLoading && !dash) {
     return <DashboardSkeleton />;

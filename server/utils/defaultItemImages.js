@@ -63,9 +63,11 @@ const DEFAULT_ASSET_IMAGES = [
   { kind: 'category', label: 'Electronics & Audio-Visual', imageUrl: '/item-images/tv.jpg' },
 ];
 
-async function seedDefaultAssetImages() {
-  const alreadySeeded = await AssetImage.findOne({ kind: 'meta', key: SEED_MARKER }).lean();
-  if (alreadySeeded) return;
+async function seedDefaultAssetImages({ alreadyChecked = false } = {}) {
+  if (!alreadyChecked) {
+    const alreadySeeded = await AssetImage.findOne({ kind: 'meta', key: SEED_MARKER }).lean();
+    if (alreadySeeded) return;
+  }
 
   const ops = DEFAULT_ASSET_IMAGES.map((entry) => ({
     updateOne: {
@@ -92,4 +94,4 @@ async function seedDefaultAssetImages() {
   );
 }
 
-module.exports = { DEFAULT_ASSET_IMAGES, seedDefaultAssetImages };
+module.exports = { DEFAULT_ASSET_IMAGES, SEED_MARKER, seedDefaultAssetImages };

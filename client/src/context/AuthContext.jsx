@@ -2,14 +2,27 @@ import { createContext, useContext, useEffect, useState, useCallback } from 'rea
 import { adminApi } from '../services/api';
 
 const AuthContext = createContext(null);
+const ADMIN_PROFILE_KEY = 'torii_admin_profile';
+
+function readCachedProfile() {
+  try {
+    const token = localStorage.getItem('torii_admin_token');
+    if (!token) return null;
+    const raw = localStorage.getItem(ADMIN_PROFILE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
 
 export function AuthProvider({ children }) {
-  const [admin, setAdmin] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [admin, setAdmin] = useState(() => readCachedProfile());
+  const [loading, setLoading] = useState(() => Boolean(localStorage.getItem('torii_admin_token') && !readCachedProfile()));
 
   const checkSession = useCallback(async () => {
     const token = localStorage.getItem('torii_admin_token');
     if (!token) {
+      localStorage.removeItem(ADMIN_PROFILE_KEY);
       setAdmin(null);
       setLoading(false);
       return;
@@ -17,8 +30,10 @@ export function AuthProvider({ children }) {
     try {
       const data = await adminApi.me();
       setAdmin(data.admin);
+      localStorage.setItem(ADMIN_PROFILE_KEY, JSON.stringify(data.admin));
     } catch {
       localStorage.removeItem('torii_admin_token');
+      localStorage.removeItem(ADMIN_PROFILE_KEY);
       setAdmin(null);
     } finally {
       setLoading(false);
@@ -32,6 +47,7 @@ export function AuthProvider({ children }) {
   const login = async (email, password) => {
     const data = await adminApi.login({ email, password });
     localStorage.setItem('torii_admin_token', data.token);
+    localStorage.setItem(ADMIN_PROFILE_KEY, JSON.stringify(data.admin));
     setAdmin(data.admin);
     return data.admin;
   };
@@ -43,6 +59,7 @@ export function AuthProvider({ children }) {
       // ignore
     }
     localStorage.removeItem('torii_admin_token');
+    localStorage.removeItem(ADMIN_PROFILE_KEY);
     setAdmin(null);
   };
 

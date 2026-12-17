@@ -24,6 +24,13 @@ export default function LocationInventoryPage() {
   const { locationId } = useParams();
   const { isAuthenticated } = useAuth();
   const { addToast } = useToast();
+  const [showAdd, setShowAdd] = useState(false);
+  const [adjustItem, setAdjustItem] = useState(null);
+  const [editItem, setEditItem] = useState(null);
+  const [removeTarget, setRemoveTarget] = useState(null);
+  const [removing, setRemoving] = useState(false);
+  const [busyId, setBusyId] = useState('');
+
   const { data, loading, error, reload } = useFetch(
     () => publicApi.getLocationInventory(locationId),
     [locationId],
@@ -31,16 +38,9 @@ export default function LocationInventoryPage() {
   );
 
   const { data: adminLocData } = useFetch(
-    () => (isAuthenticated ? adminApi.getLocations() : Promise.resolve({ locations: [] })),
-    [isAuthenticated]
+    () => (isAuthenticated && showAdd ? adminApi.getLocations() : Promise.resolve({ locations: [] })),
+    [isAuthenticated, showAdd]
   );
-
-  const [showAdd, setShowAdd] = useState(false);
-  const [adjustItem, setAdjustItem] = useState(null);
-  const [editItem, setEditItem] = useState(null);
-  const [removeTarget, setRemoveTarget] = useState(null);
-  const [removing, setRemoving] = useState(false);
-  const [busyId, setBusyId] = useState('');
 
   if (loading) {
     return (

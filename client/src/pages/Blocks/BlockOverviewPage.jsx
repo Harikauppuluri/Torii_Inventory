@@ -32,6 +32,11 @@ export default function BlockOverviewPage() {
   const location = useLocation();
   const { isAuthenticated } = useAuth();
 
+  // Inline Add & Pictures modal state for Admins
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [showImagesModal, setShowImagesModal] = useState(false);
+  const [quickAddCategory, setQuickAddCategory] = useState('');
+
   const { data, loading, error, reload } = useFetch(
     () => publicApi.getBlockFloors(blockId),
     [blockId],
@@ -39,13 +44,19 @@ export default function BlockOverviewPage() {
   );
 
   const { data: adminLocData, reload: reloadLocs } = useFetch(
-    () => (isAuthenticated ? adminApi.getLocations() : Promise.resolve({ locations: [] })),
-    [isAuthenticated]
+    () =>
+      isAuthenticated && showAddModal
+        ? adminApi.getLocations()
+        : Promise.resolve({ locations: [] }),
+    [isAuthenticated, showAddModal]
   );
 
   const { data: adminInvMeta } = useFetch(
-    () => (isAuthenticated ? adminApi.getInventory() : Promise.resolve({ stockTypes: [], stockNames: [] })),
-    [isAuthenticated]
+    () =>
+      isAuthenticated && showAddModal
+        ? adminApi.getInventory()
+        : Promise.resolve({ stockTypes: [], stockNames: [] }),
+    [isAuthenticated, showAddModal]
   );
 
   const requestedFloor = searchParams.get('floor') || '';
@@ -54,11 +65,6 @@ export default function BlockOverviewPage() {
   const [selectedRoomId, setSelectedRoomId] = useState('');
   const [expandedSectionSlug, setExpandedSectionSlug] = useState('');
   const [search, setSearch] = useState('');
-
-  // Inline Add & Pictures modal state for Admins
-  const [showAddModal, setShowAddModal] = useState(false);
-  const [showImagesModal, setShowImagesModal] = useState(false);
-  const [quickAddCategory, setQuickAddCategory] = useState('');
 
   useEffect(() => {
     if (!data?.floors?.length) return;

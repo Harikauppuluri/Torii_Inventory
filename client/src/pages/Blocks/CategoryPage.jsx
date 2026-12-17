@@ -62,13 +62,16 @@ export default function CategoryPage() {
   );
 
   const { data: adminLocData, reload: reloadLocs } = useFetch(
-    () => (isAuthenticated ? adminApi.getLocations() : Promise.resolve({ locations: [] })),
-    [isAuthenticated]
+    () => (isAuthenticated && showAdd ? adminApi.getLocations() : Promise.resolve({ locations: [] })),
+    [isAuthenticated, showAdd]
   );
 
   const { data: adminInvMeta } = useFetch(
-    () => (isAuthenticated ? adminApi.getInventory() : Promise.resolve({ stockTypes: [], stockNames: [] })),
-    [isAuthenticated]
+    () =>
+      isAuthenticated && showAdd
+        ? adminApi.getInventory()
+        : Promise.resolve({ stockTypes: [], stockNames: [] }),
+    [isAuthenticated, showAdd]
   );
 
   const activeFloor = useMemo(() => {
