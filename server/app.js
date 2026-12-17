@@ -8,8 +8,19 @@ const publicRoutes = require('./routes/publicRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 const { notFound, errorHandler } = require('./middleware/errorHandler');
 
-function createApp() {
+function createApp({ ensureDb = null } = {}) {
   const app = express();
+
+  if (ensureDb) {
+    app.use('/api', async (_req, _res, next) => {
+      try {
+        await ensureDb();
+        next();
+      } catch (err) {
+        next(err);
+      }
+    });
+  }
 
   app.use(
     helmet({

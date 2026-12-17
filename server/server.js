@@ -7,27 +7,46 @@ const Location = require('./models/Location');
 const { runExcelMigration } = require('./imports/migrateExcel');
 
 const PORT = process.env.PORT || 5000;
+let initPromise = null;
 
-async function start() {
-  const dbInfo = await connectDB();
-  console.log(`[DB] Connected (${dbInfo.mode})`);
+async function ensureInitialized() {
+  if (!initPromise) {
+    initPromise = (async () => {
+      const dbInfo = await connectDB();
+      console.log(`[DB] Connected (${dbInfo.mode})`);
 
-  const existingLocations = await Location.countDocuments({});
-  if (existingLocations === 0) {
-    console.log('[Seed] Database is empty — running initial Excel migration...');
-    const report = await runExcelMigration({ clearExisting: false });
-    console.log(
-      `[Seed] Imported ${report.summaryMetrics.dbTotalUnits} units (Validation passed: ${report.validationPassed})`
-    );
+      const existingLocations = await Location.countDocuments({});
+      if (existingLocations === 0) {
+        console.log('[Seed] Database is empty — running initial Excel migration...');
+        const report = await runExcelMigration({ clearExisting: false });
+        console.log(
+          `[Seed] Imported ${report.summaryMetrics.dbTotalUnits} units (Validation passed: ${report.validationPassed})`
+        );
+      }
+      return dbInfo;
+    })().catch((err) => {
+      initPromise = null;
+      throw err;
+    });
   }
-
-  const app = createApp();
-  app.listen(PORT, () => {
-    console.log(`[Server] Torii Inventory API listening on http://localhost:${PORT}`);
-  });
+  return initPromise;
 }
 
-start().catch((err) => {
-  console.error('[Fatal] Failed to start server:', err);
-  process.exit(1);
+const app = createApp({
+  ensureDb: require.main === module ? null : ensureInitialized,
 });
+
+if (require.main === module) {
+  ensureInitialized()
+    .then(() => {
+      app.listen(PORT, () => {
+        console.log(`[Server] Torii Inventory API listening on http://localhost:${PORT}`);
+      });
+    })
+    .catch((err) => {
+      console.error('[Fatal] Failed to start server:', err);
+      process.exit(1);
+    });
+}
+
+module.exports = app;
