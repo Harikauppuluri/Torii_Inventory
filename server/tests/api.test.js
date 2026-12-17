@@ -12,6 +12,7 @@ process.env.ADMIN_PASSWORD = 'Admin@12345';
 const { connectDB, disconnectDB } = require('../config/db');
 const { createApp } = require('../createApp');
 const { runExcelMigration } = require('../imports/migrateExcel');
+const { seedDefaultAssetImages } = require('../utils/defaultItemImages');
 const Location = require('../models/Location');
 
 let server;
@@ -555,4 +556,50 @@ test('18. Admin can add new staff employee inventory with calendar dates, edit i
     auth: true,
   });
   assert.equal(delRes.status, 200);
+});
+
+test('19. Default item images seed cleanly and Admin add/change image reflects in public and normal user views', async () => {
+  await seedDefaultAssetImages();
+
+  const imgListRes = await api('/api/admin/images', { auth: true });
+  assert.equal(imgListRes.status, 200);
+  const labels = imgListRes.data.subItems.map((i) => i.label);
+  assert.ok(labels.includes('Projector'));
+  assert.ok(labels.includes('Plastic Chair'));
+
+  const floorsBefore = await api('/api/public/blocks/torii-block/floors');
+  assert.equal(floorsBefore.status, 200);
+  const f1 = floorsBefore.data.floors.find((f) => f.floorName === '1st Floor');
+  const projectorRow = f1.consolidatedItems.find((i) => i.displayName === 'Projector');
+  assert.ok(projectorRow);
+  assert.equal(projectorRow.imageUrl, '/item-images/projector.jpg');
+
+  const unpictured = f1.consolidatedItems.find((i) => i.displayName === 'Amplifier') || f1.consolidatedItems[0];
+  const targetLabel = unpictured.displayName;
+
+  const changeRes = await api('/api/admin/images', {
+    method: 'PUT',
+    auth: true,
+    body: {
+      kind: 'item',
+      label: targetLabel,
+      imageUrl: '/item-images/amplifier-custom.jpg',
+    },
+  });
+  assert.equal(changeRes.status, 200);
+
+  const floorsAfter = await api('/api/public/blocks/torii-block/floors');
+  const f1After = floorsAfter.data.floors.find((f) => f.floorName === '1st Floor');
+  const updatedRow = f1After.consolidatedItems.find((i) => i.displayName === targetLabel);
+  assert.ok(updatedRow);
+  assert.equal(updatedRow.imageUrl, '/item-images/amplifier-custom.jpg');
+
+  // Verify idempotence: calling seedDefaultAssetImages again does not overwrite Admin's change
+  await seedDefaultAssetImages();
+  const floorsAgain = await api('/api/public/blocks/torii-block/floors');
+  const f1Again = floorsAgain.data.floors.find((f) => f.floorName === '1st Floor');
+  assert.equal(
+    f1Again.consolidatedItems.find((i) => i.displayName === targetLabel).imageUrl,
+    '/item-images/amplifier-custom.jpg'
+  );
 });

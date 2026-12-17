@@ -7,6 +7,7 @@ import {
   Plus,
   Edit3,
   Trash2,
+  Image as ImageIcon,
 } from 'lucide-react';
 import { publicApi, adminApi } from '../../services/api';
 import { useFetch } from '../../hooks/useFetch';
@@ -16,6 +17,7 @@ import SearchBar from '../../components/SearchBar';
 import ReturnStaffModal from '../../components/ReturnStaffModal';
 import StaffAssetModal, { toDateInputValue } from '../../components/StaffAssetModal';
 import ConfirmationDialog from '../../components/ConfirmationDialog';
+import InlineImageButton from '../../components/InlineImageButton';
 import { formatNumber, getStatusBadgeClass } from '../../utils/formatters';
 
 export default function StaffUsagePage() {
@@ -201,10 +203,33 @@ export default function StaffUsagePage() {
                   <tr key={sa._id} className="hover:bg-slate-50/70">
                     <td className="py-3 px-4 font-medium text-slate-900">{sa.employeeName}</td>
                     <td className="py-3 px-4">
-                      <div className="font-medium text-slate-800">
-                        {sa.inventoryItemId?.stockName}
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-9 h-9 rounded-md border border-slate-200 bg-slate-50 flex items-center justify-center overflow-hidden shrink-0">
+                          {sa.imageUrl ? (
+                            <img
+                              src={sa.imageUrl}
+                              alt={sa.displayName || sa.inventoryItemId?.stockName}
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <ImageIcon className="w-4 h-4 text-slate-300" />
+                          )}
+                        </div>
+                        <div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-medium text-slate-800">
+                              {sa.displayName || sa.inventoryItemId?.stockName}
+                            </span>
+                            <InlineImageButton
+                              label={sa.displayName || sa.inventoryItemId?.stockName}
+                              hasImage={Boolean(sa.imageUrl)}
+                              compact
+                              onSuccess={refreshAll}
+                            />
+                          </div>
+                          <div className="text-xs text-slate-500">{sa.inventoryItemId?.stockType}</div>
+                        </div>
                       </div>
-                      <div className="text-xs text-slate-500">{sa.inventoryItemId?.stockType}</div>
                     </td>
                     <td className="py-3 px-4 text-right font-bold">{sa.quantity}</td>
                     <td className="py-3 px-4 text-xs text-slate-600 max-w-xs whitespace-pre-line">
@@ -306,7 +331,22 @@ export default function StaffUsagePage() {
                 {(summaryData?.aggregatedItems || []).map((row) => (
                   <tr key={`${row.stockType}-${row.stockName}`} className="hover:bg-slate-50/70">
                     <td className="py-3 px-4 text-slate-700">{row.stockType}</td>
-                    <td className="py-3 px-4 font-medium text-slate-900">{row.stockName}</td>
+                    <td className="py-3 px-4 font-medium text-slate-900">
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-8 h-8 rounded-md border border-slate-200 bg-slate-50 flex items-center justify-center overflow-hidden shrink-0">
+                          {row.imageUrl ? (
+                            <img
+                              src={row.imageUrl}
+                              alt={row.stockName}
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <ImageIcon className="w-3.5 h-3.5 text-slate-300" />
+                          )}
+                        </div>
+                        <span>{row.stockName}</span>
+                      </div>
+                    </td>
                     <td className="py-3 px-4 text-right font-bold text-slate-900">
                       {formatNumber(row.totalQuantity)}
                     </td>

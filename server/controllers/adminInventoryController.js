@@ -89,11 +89,21 @@ exports.getInventoryList = async (req, res, next) => {
     if (locationId) filter.locationId = locationId;
     if (status) filter.status = status;
 
-    const allocations = await InventoryAllocation.find(filter)
-      .populate('inventoryItemId')
-      .populate('locationId')
-      .sort({ updatedAt: -1 })
-      .lean();
+    const [allocations, assetImages] = await Promise.all([
+      InventoryAllocation.find(filter)
+        .populate('inventoryItemId')
+        .populate('locationId')
+        .sort({ updatedAt: -1 })
+        .lean(),
+      AssetImage.find({}).lean(),
+    ]);
+
+    const itemImgMap = {};
+    const catImgMap = {};
+    for (const img of assetImages) {
+      if (img.kind === 'item') itemImgMap[img.key] = img.imageUrl;
+      if (img.kind === 'category') catImgMap[img.key] = img.imageUrl;
+    }
 
     const q = (search || '').trim().toLowerCase();
 
@@ -139,32 +149,41 @@ exports.getInventoryList = async (req, res, next) => {
       stockTypes: displayTypes,
       rawStockTypes: allStockTypes.filter(Boolean).sort(),
       stockNames: allStockNames.filter(Boolean).sort(),
-      items: filtered.map((a) => ({
-        allocationId: a._id,
-        inventoryItemId: a.inventoryItemId._id,
-        locationId: a.locationId._id,
-        blockName: a.locationId.blockName,
-        floorName: a.locationId.floorName,
-        inventorySection: a.locationId.inventorySection,
-        roomName: a.locationId.roomName,
-        locationType: a.locationId.locationType,
-        stockType: a.inventoryItemId.stockType,
-        stockName: a.inventoryItemId.stockName,
-        domainGroup: a.inventoryItemId.domainGroup || getDomainGroup(a.inventoryItemId.stockType),
-        displayType: normalizeStockType(a.inventoryItemId.stockType),
-        displayName: normalizeStockName(a.inventoryItemId.stockName, a.inventoryItemId.stockType),
-        imageUrl: a.inventoryItemId.imageUrl || '',
-        originalStockName: a.inventoryItemId.originalStockName,
-        specification: a.inventoryItemId.specification,
-        quantity: a.quantity,
-        condition: a.condition || a.inventoryItemId.condition || '',
-        status: a.status,
-        isAvailableUnit: isAvailableRecord(a),
-        isDamaged: isDamagedRecord(a),
-        remarks: a.remarks || a.inventoryItemId.remarks || '',
-        needsReview: a.inventoryItemId.needsReview,
-        updatedAt: a.updatedAt,
-      })),
+      items: filtered.map((a) => {
+        const dName = normalizeStockName(a.inventoryItemId.stockName, a.inventoryItemId.stockType);
+        const dGroup = a.inventoryItemId.domainGroup || getDomainGroup(a.inventoryItemId.stockType);
+        const resolvedImg =
+          a.inventoryItemId.imageUrl ||
+          itemImgMap[dName.toLowerCase().trim()] ||
+          catImgMap[dGroup.toLowerCase().trim()] ||
+          '';
+        return {
+          allocationId: a._id,
+          inventoryItemId: a.inventoryItemId._id,
+          locationId: a.locationId._id,
+          blockName: a.locationId.blockName,
+          floorName: a.locationId.floorName,
+          inventorySection: a.locationId.inventorySection,
+          roomName: a.locationId.roomName,
+          locationType: a.locationId.locationType,
+          stockType: a.inventoryItemId.stockType,
+          stockName: a.inventoryItemId.stockName,
+          domainGroup: dGroup,
+          displayType: normalizeStockType(a.inventoryItemId.stockType),
+          displayName: dName,
+          imageUrl: resolvedImg,
+          originalStockName: a.inventoryItemId.originalStockName,
+          specification: a.inventoryItemId.specification,
+          quantity: a.quantity,
+          condition: a.condition || a.inventoryItemId.condition || '',
+          status: a.status,
+          isAvailableUnit: isAvailableRecord(a),
+          isDamaged: isDamagedRecord(a),
+          remarks: a.remarks || a.inventoryItemId.remarks || '',
+          needsReview: a.inventoryItemId.needsReview,
+          updatedAt: a.updatedAt,
+        };
+      }),
     });
   } catch (err) {
     next(err);
@@ -1184,26 +1203,52 @@ exports.getAdminStaffAssets = async (req, res, next) => {
     const filter = {};
     if (status) filter.returnStatus = status;
 
-    const assets = await StaffAsset.find(filter)
-      .populate('inventoryItemId', 'stockType stockName specification condition')
-      .sort({ createdAt: 1, sourceSlNo: 1 })
-      .lean();
+    const [assets, assetImages] = await Promise.all([
+      StaffAsset.find(filter)
+        .populate('inventoryItemId', 'stockType stockName specification condition imageUrl domainGroup')
+        .sort({ createdAt: 1, sourceSlNo: 1 })
+        .lean(),
+      AssetImage.find({}).lean(),
+    ]);
+
+    const itemImgMap = {};
+    const catImgMap = {};
+    for (const img of assetImages) {
+      if (img.kind === 'item') itemImgMap[img.key] = img.imageUrl;
+      if (img.kind === 'category') catImgMap[img.key] = img.imageUrl;
+    }
 
     const q = (search || '').trim().toLowerCase();
-    const filtered = assets.filter((a) => {
-      if (!q) return true;
-      const hay = [
-        a.employeeName,
-        a.inventoryItemId?.stockType,
-        a.inventoryItemId?.stockName,
-        a.specification,
-        a.currentCondition,
-        a.remarks,
-      ]
-        .join(' ')
-        .toLowerCase();
-      return hay.includes(q);
-    });
+    const filtered = assets
+      .filter((a) => {
+        if (!q) return true;
+        const hay = [
+          a.employeeName,
+          a.inventoryItemId?.stockType,
+          a.inventoryItemId?.stockName,
+          a.specification,
+          a.currentCondition,
+          a.remarks,
+        ]
+          .join(' ')
+          .toLowerCase();
+        return hay.includes(q);
+      })
+      .map((a) => {
+        const rawName = a.inventoryItemId?.stockName || '';
+        const rawType = a.inventoryItemId?.stockType || '';
+        const dName = normalizeStockName(rawName, rawType);
+        const dGroup = a.inventoryItemId?.domainGroup || getDomainGroup(rawType);
+        return {
+          ...a,
+          displayName: dName,
+          imageUrl:
+            a.inventoryItemId?.imageUrl ||
+            itemImgMap[dName.toLowerCase().trim()] ||
+            catImgMap[dGroup.toLowerCase().trim()] ||
+            '',
+        };
+      });
 
     res.json({
       count: filtered.length,
@@ -1631,21 +1676,28 @@ exports.uploadImage = async (req, res, next) => {
 
 exports.getAssetImages = async (req, res, next) => {
   try {
-    const [images, items] = await Promise.all([
+    const [images, items, staffAssets] = await Promise.all([
       AssetImage.find({}).lean(),
-      InventoryItem.find({ isArchived: { $ne: true }, quantity: { $gt: 0 } }).lean(),
+      InventoryItem.find({ isArchived: { $ne: true } }).lean(),
+      StaffAsset.find({ returnStatus: { $ne: 'Returned' } })
+        .populate('inventoryItemId')
+        .lean(),
     ]);
 
     const categorySet = new Set(DOMAIN_GROUP_ORDER);
     const itemMap = new Map();
-    for (const it of items) {
+    const addCandidate = (it) => {
+      if (!it) return;
       const cat = it.domainGroup || getDomainGroup(it.stockType);
-      categorySet.add(cat);
+      if (cat) categorySet.add(cat);
       const dName = normalizeStockName(it.stockName, it.stockType);
-      if (!itemMap.has(dName)) {
+      if (dName && !itemMap.has(dName)) {
         itemMap.set(dName, { label: dName, category: cat });
       }
-    }
+    };
+
+    for (const it of items) addCandidate(it);
+    for (const sa of staffAssets) addCandidate(sa.inventoryItemId);
 
     res.json({
       images,
@@ -1673,6 +1725,15 @@ exports.saveAssetImage = async (req, res, next) => {
 
     if (!cleanUrl) {
       await AssetImage.deleteOne({ kind, key });
+      if (kind === 'item') {
+        const allItems = await InventoryItem.find({}).lean();
+        const matchingIds = allItems
+          .filter((it) => normalizeStockName(it.stockName, it.stockType).toLowerCase() === key)
+          .map((it) => it._id);
+        if (matchingIds.length > 0) {
+          await InventoryItem.updateMany({ _id: { $in: matchingIds } }, { $set: { imageUrl: '' } });
+        }
+      }
       return res.json({ message: `Removed image for ${cleanLabel}.` });
     }
 
@@ -1683,13 +1744,15 @@ exports.saveAssetImage = async (req, res, next) => {
     );
 
     if (kind === 'item') {
-      // Also update matching InventoryItems whose normalized displayName matches
-      const allItems = await InventoryItem.find({});
-      for (const it of allItems) {
-        if (normalizeStockName(it.stockName, it.stockType).toLowerCase() === key) {
-          it.imageUrl = cleanUrl;
-          await it.save();
-        }
+      const allItems = await InventoryItem.find({}).lean();
+      const matchingIds = allItems
+        .filter((it) => normalizeStockName(it.stockName, it.stockType).toLowerCase() === key)
+        .map((it) => it._id);
+      if (matchingIds.length > 0) {
+        await InventoryItem.updateMany(
+          { _id: { $in: matchingIds } },
+          { $set: { imageUrl: cleanUrl } }
+        );
       }
     }
 

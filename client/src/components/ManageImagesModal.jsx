@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { X, Upload, Image as ImageIcon, Loader2, Trash2 } from 'lucide-react';
 import { adminApi } from '../services/api';
 import { useToast } from '../context/ToastContext';
+import { compressImageFile } from '../utils/compressImage';
 import SearchBar from './SearchBar';
 
 export default function ManageImagesModal({ open, onClose, onSuccess }) {
@@ -64,33 +65,30 @@ export default function ManageImagesModal({ open, onClose, onSuccess }) {
 
   if (!open) return null;
 
-  const handleFileUpload = (row, file) => {
+  const handleFileUpload = async (row, file) => {
     if (!file) return;
-    if (file.size > 5 * 1024 * 1024) {
-      addToast('Image must be 5 MB or smaller.', 'error');
+    if (file.size > 10 * 1024 * 1024) {
+      addToast('Image must be 10 MB or smaller.', 'error');
       return;
     }
-    const reader = new FileReader();
-    reader.onload = async () => {
-      const k = `${row.kind}||${row.label}`;
-      setBusyKey(k);
-      try {
-        const up = await adminApi.uploadImage({ fileName: file.name, dataUrl: reader.result });
-        await adminApi.saveAssetImage({
-          kind: row.kind,
-          label: row.label,
-          imageUrl: up.imageUrl,
-        });
-        addToast(`Picture updated for ${row.label}`);
-        await load();
-        onSuccess?.();
-      } catch (err) {
-        addToast(err.response?.data?.error || 'Failed to save picture', 'error');
-      } finally {
-        setBusyKey('');
-      }
-    };
-    reader.readAsDataURL(file);
+    const k = `${row.kind}||${row.label}`;
+    setBusyKey(k);
+    try {
+      const dataUrl = await compressImageFile(file);
+      const up = await adminApi.uploadImage({ fileName: file.name, dataUrl });
+      await adminApi.saveAssetImage({
+        kind: row.kind,
+        label: row.label,
+        imageUrl: up.imageUrl,
+      });
+      addToast(`Picture updated for ${row.label}`);
+      await load();
+      onSuccess?.();
+    } catch (err) {
+      addToast(err.response?.data?.error || err.message || 'Failed to save picture', 'error');
+    } finally {
+      setBusyKey('');
+    }
   };
 
   const handleClear = async (row) => {

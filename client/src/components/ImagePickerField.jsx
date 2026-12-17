@@ -2,36 +2,35 @@ import { useState } from 'react';
 import { Upload, Image as ImageIcon, X, Loader2 } from 'lucide-react';
 import { adminApi } from '../services/api';
 import { useToast } from '../context/ToastContext';
+import { compressImageFile } from '../utils/compressImage';
 
 export default function ImagePickerField({ value = '', onChange, label = 'Picture (optional)' }) {
   const { addToast } = useToast();
   const [uploading, setUploading] = useState(false);
 
-  const handleFileChange = (e) => {
+  const handleFileChange = async (e) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
-    if (file.size > 5 * 1024 * 1024) {
-      addToast('Image must be 5 MB or smaller.', 'error');
+    if (file.size > 10 * 1024 * 1024) {
+      addToast('Image must be 10 MB or smaller.', 'error');
       return;
     }
 
-    const reader = new FileReader();
-    reader.onload = async () => {
-      setUploading(true);
-      try {
-        const res = await adminApi.uploadImage({
-          fileName: file.name,
-          dataUrl: reader.result,
-        });
-        onChange(res.imageUrl);
-        addToast('Image uploaded.');
-      } catch (err) {
-        addToast(err.response?.data?.error || 'Failed to upload image', 'error');
-      } finally {
-        setUploading(false);
-      }
-    };
-    reader.readAsDataURL(file);
+    setUploading(true);
+    try {
+      const compressed = await compressImageFile(file);
+      const res = await adminApi.uploadImage({
+        fileName: file.name,
+        dataUrl: compressed,
+      });
+      onChange(res.imageUrl);
+      addToast('Image uploaded.');
+    } catch (err) {
+      addToast(err.response?.data?.error || err.message || 'Failed to upload image', 'error');
+    } finally {
+      setUploading(false);
+    }
   };
 
   return (

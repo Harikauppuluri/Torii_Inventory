@@ -24,6 +24,7 @@ import AddInventoryModal from '../../components/AddInventoryModal';
 import EditInventoryModal from '../../components/EditInventoryModal';
 import QuantityAdjustmentModal from '../../components/QuantityAdjustmentModal';
 import ConfirmationDialog from '../../components/ConfirmationDialog';
+import InlineImageButton from '../../components/InlineImageButton';
 import { formatNumber, getStatusBadgeClass, slugifyCategory } from '../../utils/formatters';
 
 function formatLocationsSummary(locations = []) {
@@ -299,15 +300,17 @@ export default function CategoryPage() {
 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-4">
-            {(campusData?.imageUrl || selectedItem.imageUrl) && (
-              <div className="w-16 h-16 rounded-xl border border-slate-200 bg-white overflow-hidden shrink-0 shadow-sm">
+            <div className="w-16 h-16 rounded-xl border border-slate-200 bg-white flex items-center justify-center overflow-hidden shrink-0 shadow-sm">
+              {campusData?.imageUrl || selectedItem.imageUrl ? (
                 <img
                   src={campusData?.imageUrl || selectedItem.imageUrl}
                   alt={selectedItem.displayName}
                   className="w-full h-full object-cover"
                 />
-              </div>
-            )}
+              ) : (
+                <ImageIcon className="w-6 h-6 text-slate-300" />
+              )}
+            </div>
             <div>
               <Link
                 to={backToCategoryUrl}
@@ -316,7 +319,23 @@ export default function CategoryPage() {
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>Back to {categoryData.domainName} Types</span>
               </Link>
-              <h1 className="text-2xl font-bold text-slate-900">{selectedItem.displayName}</h1>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h1 className="text-2xl font-bold text-slate-900">{selectedItem.displayName}</h1>
+                <InlineImageButton
+                  label={selectedItem.displayName}
+                  hasImage={Boolean(campusData?.imageUrl || selectedItem.imageUrl)}
+                  onSuccess={() => {
+                    reload();
+                    publicApi
+                      .getItemBreakdown({
+                        name: selectedItem.displayName,
+                        type: selectedItem.displayType,
+                      })
+                      .then(setCampusData)
+                      .catch(() => {});
+                  }}
+                />
+              </div>
               <p className="text-sm text-slate-500">
                 {selectedItem.displayType} · {data.blockName} ({activeFloor.floorName})
               </p>
@@ -817,6 +836,15 @@ export default function CategoryPage() {
                             <Edit3 className="w-3 h-3" />
                             <span>Edit</span>
                           </button>
+                        )}
+
+                        {isAuthenticated && (
+                          <InlineImageButton
+                            label={item.displayName}
+                            hasImage={Boolean(item.imageUrl)}
+                            compact
+                            onSuccess={reload}
+                          />
                         )}
 
                         {isAuthenticated && singleLoc && (

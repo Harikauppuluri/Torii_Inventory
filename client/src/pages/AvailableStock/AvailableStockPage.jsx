@@ -1,10 +1,11 @@
-import { Loader2, PackageCheck, Info } from 'lucide-react';
+import { Loader2, PackageCheck, Info, Image as ImageIcon } from 'lucide-react';
 import { publicApi } from '../../services/api';
 import { useFetch } from '../../hooks/useFetch';
+import InlineImageButton from '../../components/InlineImageButton';
 import { formatNumber, getStatusBadgeClass } from '../../utils/formatters';
 
 export default function AvailableStockPage() {
-  const { data, loading, error } = useFetch(() => publicApi.getAvailableStock(), [], {
+  const { data, loading, error, reload } = useFetch(() => publicApi.getAvailableStock(), [], {
     cacheKey: 'public:available-stock',
   });
 
@@ -73,7 +74,28 @@ export default function AvailableStockPage() {
                 <tr key={item.allocationId} className="hover:bg-slate-50/70">
                   <td className="py-3 px-4 text-slate-500">{idx + 1}</td>
                   <td className="py-3 px-4 font-medium text-slate-900">
-                    {item.displayName || item.stockName}
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-9 h-9 rounded-md border border-slate-200 bg-slate-50 flex items-center justify-center overflow-hidden shrink-0">
+                        {item.imageUrl ? (
+                          <img
+                            src={item.imageUrl}
+                            alt={item.displayName || item.stockName}
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <ImageIcon className="w-4 h-4 text-slate-300" />
+                        )}
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span>{item.displayName || item.stockName}</span>
+                        <InlineImageButton
+                          label={item.displayName || item.stockName}
+                          hasImage={Boolean(item.imageUrl)}
+                          compact
+                          onSuccess={reload}
+                        />
+                      </div>
+                    </div>
                   </td>
                   <td className="py-3 px-4 text-slate-700">
                     {item.displayType || item.stockType}

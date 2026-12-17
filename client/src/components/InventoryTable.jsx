@@ -1,7 +1,8 @@
 import { useState, useMemo } from 'react';
-import { ArrowUpDown, Inbox } from 'lucide-react';
+import { ArrowUpDown, Inbox, Image as ImageIcon } from 'lucide-react';
 import SearchBar from './SearchBar';
 import FilterDropdown from './FilterDropdown';
+import InlineImageButton from './InlineImageButton';
 import { formatNumber, getStatusBadgeClass } from '../utils/formatters';
 
 export default function InventoryTable({
@@ -10,11 +11,13 @@ export default function InventoryTable({
   renderActions = null,
   emptyMessage = 'No inventory records found in this location.',
   showLocationColumn = false,
+  onImageUpdated = null,
 }) {
   const [search, setSearch] = useState('');
   const [stockTypeFilter, setStockTypeFilter] = useState('');
   const [sortBy, setSortBy] = useState('serial');
   const [sortDir, setSortDir] = useState('asc');
+  const [imageOverrides, setImageOverrides] = useState({});
 
   const toggleSort = (field) => {
     if (sortBy === field) {
@@ -139,6 +142,7 @@ export default function InventoryTable({
               {filteredAndSorted.map((row, index) => {
                 const name = row.displayName || row.stockName;
                 const type = row.displayType || row.stockType;
+                const displayImg = imageOverrides[name?.toLowerCase()] || row.imageUrl;
                 return (
                   <tr key={row.allocationId || index} className="hover:bg-slate-50/70">
                     <td className="py-2.5 px-4 text-xs text-slate-400">
@@ -146,17 +150,37 @@ export default function InventoryTable({
                     </td>
                     <td className="py-2.5 px-4">
                       <div className="flex items-center gap-2.5">
-                        {row.imageUrl && (
-                          <img
-                            src={row.imageUrl}
-                            alt={name}
-                            className="w-9 h-9 rounded-md border border-slate-200 object-cover shrink-0"
-                          />
-                        )}
-                        <div>
-                          <div className="font-medium text-slate-900">
-                            {name || (
-                              <span className="italic text-amber-600">Unnamed ({type})</span>
+                        <div className="w-9 h-9 rounded-md border border-slate-200 bg-slate-50 flex items-center justify-center overflow-hidden shrink-0">
+                          {displayImg ? (
+                            <img
+                              src={displayImg}
+                              alt={name}
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <ImageIcon className="w-4 h-4 text-slate-300" />
+                          )}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <div className="font-medium text-slate-900">
+                              {name || (
+                                <span className="italic text-amber-600">Unnamed ({type})</span>
+                              )}
+                            </div>
+                            {name && (
+                              <InlineImageButton
+                                label={name}
+                                hasImage={Boolean(displayImg)}
+                                compact
+                                onSuccess={(newUrl) => {
+                                  setImageOverrides((prev) => ({
+                                    ...prev,
+                                    [name.toLowerCase()]: newUrl,
+                                  }));
+                                  onImageUpdated?.(newUrl, name);
+                                }}
+                              />
                             )}
                           </div>
                           {row.specification && (

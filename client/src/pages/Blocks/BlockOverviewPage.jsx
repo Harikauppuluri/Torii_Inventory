@@ -13,6 +13,7 @@ import {
   Presentation,
   MapPin,
   Edit3,
+  Image as ImageIcon,
 } from 'lucide-react';
 import { publicApi, adminApi } from '../../services/api';
 import { useFetch } from '../../hooks/useFetch';
@@ -20,6 +21,7 @@ import { useAuth } from '../../context/AuthContext';
 import SearchBar from '../../components/SearchBar';
 import GroupedInventoryView from '../../components/GroupedInventoryView';
 import AddInventoryModal from '../../components/AddInventoryModal';
+import ManageImagesModal from '../../components/ManageImagesModal';
 import { formatNumber, slugifyCategory } from '../../utils/formatters';
 import { normalizeBlockKey } from '../../utils/swrCache';
 
@@ -53,8 +55,9 @@ export default function BlockOverviewPage() {
   const [expandedSectionSlug, setExpandedSectionSlug] = useState('');
   const [search, setSearch] = useState('');
 
-  // Inline Add modal state for Admins
+  // Inline Add & Pictures modal state for Admins
   const [showAddModal, setShowAddModal] = useState(false);
+  const [showImagesModal, setShowImagesModal] = useState(false);
   const [quickAddCategory, setQuickAddCategory] = useState('');
 
   useEffect(() => {
@@ -215,14 +218,24 @@ export default function BlockOverviewPage() {
             Block Total: <span className="ml-1.5 text-orange-600">{formatNumber(totalBlockUnits)}</span>
           </div>
           {isAuthenticated && activeFloor && (
-            <button
-              type="button"
-              onClick={() => openAddForFloor('')}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium text-white bg-orange-600 hover:bg-orange-700 shadow-sm"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Add to {activeFloor.floorName}</span>
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={() => setShowImagesModal(true)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-medium text-orange-700 bg-orange-50 border border-orange-200 hover:bg-orange-100"
+              >
+                <ImageIcon className="w-4 h-4" />
+                <span>Manage Pictures</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => openAddForFloor('')}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium text-white bg-orange-600 hover:bg-orange-700 shadow-sm"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Add to {activeFloor.floorName}</span>
+              </button>
+            </>
           )}
         </div>
       </div>
@@ -638,20 +651,27 @@ export default function BlockOverviewPage() {
       )}
 
       {isAuthenticated && activeFloor && (
-        <AddInventoryModal
-          open={showAddModal}
-          onClose={() => setShowAddModal(false)}
-          locations={adminLocData?.locations || []}
-          stockTypes={adminInvMeta?.stockTypes || activeFloor.stockTypes || []}
-          stockNames={adminInvMeta?.stockNames || []}
-          defaultBlockName={data.blockName}
-          defaultFloorName={activeFloor.floorName}
-          defaultDomainGroup={quickAddCategory}
-          onSuccess={() => {
-            reload();
-            reloadLocs();
-          }}
-        />
+        <>
+          <AddInventoryModal
+            open={showAddModal}
+            onClose={() => setShowAddModal(false)}
+            locations={adminLocData?.locations || []}
+            stockTypes={adminInvMeta?.stockTypes || activeFloor.stockTypes || []}
+            stockNames={adminInvMeta?.stockNames || []}
+            defaultBlockName={data.blockName}
+            defaultFloorName={activeFloor.floorName}
+            defaultDomainGroup={quickAddCategory}
+            onSuccess={() => {
+              reload();
+              reloadLocs();
+            }}
+          />
+          <ManageImagesModal
+            open={showImagesModal}
+            onClose={() => setShowImagesModal(false)}
+            onSuccess={reload}
+          />
+        </>
       )}
     </div>
   );

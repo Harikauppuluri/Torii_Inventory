@@ -4,7 +4,7 @@ const assetImageSchema = new mongoose.Schema(
   {
     kind: {
       type: String,
-      enum: ['category', 'item'],
+      enum: ['category', 'item', 'meta'],
       required: true,
     },
     key: {

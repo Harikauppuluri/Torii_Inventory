@@ -586,15 +586,18 @@ exports.getItemById = async (req, res, next) => {
 exports.getAvailableStock = async (req, res, next) => {
   try {
     const payload = await getCached('public:available-stock', 20000, async () => {
-      const allocations = await InventoryAllocation.find({
-        status: { $ne: 'Archived' },
-        quantity: { $gt: 0 },
-        $or: [{ isAvailableUnit: true }, { status: 'Available' }],
-      })
-        .populate('inventoryItemId')
-        .populate('locationId')
-        .sort({ sourceSlNo: 1, createdAt: 1 })
-        .lean();
+      const [allocations, imgLookup] = await Promise.all([
+        InventoryAllocation.find({
+          status: { $ne: 'Archived' },
+          quantity: { $gt: 0 },
+          $or: [{ isAvailableUnit: true }, { status: 'Available' }],
+        })
+          .populate('inventoryItemId')
+          .populate('locationId')
+          .sort({ sourceSlNo: 1, createdAt: 1 })
+          .lean(),
+        loadImageLookup(),
+      ]);
 
       const dedicatedItems = [];
       const floorTaggedAvailable = [];
@@ -602,13 +605,16 @@ exports.getAvailableStock = async (req, res, next) => {
       for (const alloc of allocations) {
         const rawName = alloc.inventoryItemId?.stockName || '';
         const rawType = alloc.inventoryItemId?.stockType || '';
+        const displayName = normalizeStockName(rawName, rawType);
+        const domainGroup = alloc.inventoryItemId?.domainGroup || getDomainGroup(rawType);
         const entry = {
           allocationId: alloc._id,
           inventoryItemId: alloc.inventoryItemId?._id,
           stockType: rawType,
           stockName: rawName,
           displayType: normalizeStockType(rawType),
-          displayName: normalizeStockName(rawName, rawType),
+          displayName,
+          imageUrl: resolveItemImage(alloc.inventoryItemId, displayName, domainGroup, imgLookup),
           availableQuantity: alloc.quantity,
           specification: redactPrivateIdentifiers(alloc.inventoryItemId?.specification || '', false),
           condition: alloc.condition || alloc.inventoryItemId?.condition || 'Good',
@@ -648,9 +654,12 @@ exports.getStaffAssetsSummary = async (req, res, next) => {
   try {
     const payload = await getCached('public:staff-summary', 20000, async () => {
       // Public read-only summary: NO employee names, NO private device IDs, NO personal remarks
-      const staffAssets = await StaffAsset.find({ returnStatus: { $ne: 'Returned' } })
-        .populate('inventoryItemId')
-        .lean();
+      const [staffAssets, imgLookup] = await Promise.all([
+        StaffAsset.find({ returnStatus: { $ne: 'Returned' } })
+          .populate('inventoryItemId')
+          .lean(),
+        loadImageLookup(),
+      ]);
 
       const grouped = new Map();
       let totalQuantity = 0;
@@ -665,6 +674,8 @@ exports.getStaffAssetsSummary = async (req, res, next) => {
         const rawName = sa.inventoryItemId?.stockName || 'Unnamed Asset';
         const stockType = normalizeStockType(rawType);
         const stockName = normalizeStockName(rawName, rawType);
+        const domainGroup = sa.inventoryItemId?.domainGroup || getDomainGroup(rawType);
+        const imageUrl = resolveItemImage(sa.inventoryItemId, stockName, domainGroup, imgLookup);
         const key = `${stockType}||${stockName}`;
         const isDmg = sa.returnStatus === 'Damaged' || /damage/i.test(sa.currentCondition || '');
 
@@ -676,6 +687,7 @@ exports.getStaffAssetsSummary = async (req, res, next) => {
           grouped.set(key, {
             stockType,
             stockName,
+            imageUrl,
             totalQuantity: 0,
             goodQuantity: 0,
             damagedQuantity: 0,

@@ -13,6 +13,7 @@ import { useFetch } from '../../hooks/useFetch';
 import { useAuth } from '../../context/AuthContext';
 import { normalizeBlockKey } from '../../utils/swrCache';
 import SearchBar from '../../components/SearchBar';
+import InlineImageButton from '../../components/InlineImageButton';
 import { formatNumber, getStatusBadgeClass } from '../../utils/formatters';
 
 export default function FloorSectionPage() {
@@ -26,7 +27,7 @@ export default function FloorSectionPage() {
   const roomParam = searchParams.get('room') || '';
   const [search, setSearch] = useState('');
 
-  const { data, loading, error } = useFetch(
+  const { data, loading, error, reload } = useFetch(
     () => publicApi.getBlockFloors(blockId),
     [blockId],
     { cacheKey: `public:floors:${normalizeBlockKey(blockId)}` }
@@ -383,14 +384,22 @@ export default function FloorSectionPage() {
                         </span>
 
                         {isAdmin && (
-                          <button
-                            type="button"
-                            onClick={() => openItemEditPortal(row.allocationId)}
-                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold text-orange-700 bg-orange-50 border border-orange-200 hover:bg-orange-100"
-                          >
-                            <Edit3 className="w-3.5 h-3.5" />
-                            <span>Edit</span>
-                          </button>
+                          <>
+                            <InlineImageButton
+                              label={row.displayName}
+                              hasImage={Boolean(row.imageUrl)}
+                              compact
+                              onSuccess={reload}
+                            />
+                            <button
+                              type="button"
+                              onClick={() => openItemEditPortal(row.allocationId)}
+                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold text-orange-700 bg-orange-50 border border-orange-200 hover:bg-orange-100"
+                            >
+                              <Edit3 className="w-3.5 h-3.5" />
+                              <span>Edit</span>
+                            </button>
+                          </>
                         )}
 
                         <span className="inline-flex items-center justify-center min-w-[2.5rem] px-2.5 py-1 rounded-lg bg-slate-100 text-sm font-bold text-slate-900">

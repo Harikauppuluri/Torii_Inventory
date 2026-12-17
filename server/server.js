@@ -5,6 +5,7 @@ const { connectDB } = require('./config/db');
 const { createApp } = require('./createApp');
 const Location = require('./models/Location');
 const { runExcelMigration } = require('./imports/migrateExcel');
+const { seedDefaultAssetImages } = require('./utils/defaultItemImages');
 
 const PORT = process.env.PORT || 5000;
 const isVercel = Boolean(process.env.VERCEL || process.env.VERCEL_ENV);
@@ -24,6 +25,7 @@ async function ensureInitialized() {
           `[Seed] Imported ${report.summaryMetrics.dbTotalUnits} units (Validation passed: ${report.validationPassed})`
         );
       }
+      await seedDefaultAssetImages();
       return dbInfo;
     })().catch((err) => {
       initPromise = null;
