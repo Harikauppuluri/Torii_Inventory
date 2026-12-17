@@ -1,4 +1,4 @@
-# Torii Inventory: agent guide
+# ToriiMinds Inventory: agent guide
 
 Same rules as AGENTS.md. Deploying? Follow DEPLOY.md step by step.
 

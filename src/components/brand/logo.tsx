@@ -21,7 +21,7 @@ function Mark({ withWord = false }: { withWord?: boolean }) {
 /** Brand tile: always black with the orange/white mark, in both themes, as in the logo. */
 export function Logo({ className, withWord }: { className?: string; withWord?: boolean }) {
   return (
-    <span className={cn('inline-flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-black p-1', className)} role="img" aria-label="Torii">
+    <span className={cn('inline-flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-black p-1', className)} role="img" aria-label="ToriiMinds">
       <Mark withWord={withWord} />
     </span>
   )

@@ -1,4 +1,4 @@
-# Torii Inventory: guide for AI agents and contributors
+# ToriiMinds Inventory: guide for AI agents and contributors
 
 Same rules as AGENTS.md. Deploying? Follow DEPLOY.md step by step.
 

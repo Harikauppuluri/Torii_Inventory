@@ -1,4 +1,4 @@
-# Torii Inventory
+# ToriiMinds Inventory
 
 Inventory management for campus blocks, floors and rooms: role-based access, controlled public share links, bulk Excel import/export, and every label and name configurable from the admin screens.
 
@@ -22,7 +22,7 @@ pnpm db:seed              # import seed/legacy.xlsx (1,389 units, reconciled to 
 pnpm dev                  # web http://localhost:5173 · api http://localhost:3001
 ```
 
-Sign in with the default admin from `.env` (`harika@torri.com` / `torri@123`). You are asked to change the password on first sign-in.
+Sign in with the default admin from `.env` (`harika@toriiminds.com` / `toriiminds@123`). You are asked to change the password on first sign-in.
 
 ```bash
 pnpm test        # unit + API tests against a throwaway DB on the local Docker Mongo

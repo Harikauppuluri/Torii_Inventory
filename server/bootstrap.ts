@@ -5,7 +5,7 @@ import { DEFAULT_FIELDS } from '../shared/fields.js'
 import { ALL_PERMISSIONS } from '../shared/permissions.js'
 
 export const DEFAULT_SETTINGS = {
-  orgName: 'Torii Inventory',
+  orgName: 'ToriiMinds',
   locale: 'en-IN',
   // Names shown for the three area types (dashboard, badges, filters). Editable in Admin → Settings.
   areaKindLabels: { ROOM: 'Room', STORE: 'Store', STAFF: 'Issued to staff' },
