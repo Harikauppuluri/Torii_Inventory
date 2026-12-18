@@ -227,6 +227,8 @@ model Person {
   email      String   @default("")
   department String   @default("")
   active     Boolean  @default(true)
+  images     String[]
+  videos     String[]
   createdAt  DateTime @default(now())
 }
 

@@ -32,7 +32,16 @@ async function ensureDefaults() {
   // Staff directory starts from everyone stock is already issued to.
   if ((await prisma.person.count()) === 0) {
     const names = (await prisma.stock.findMany({ where: { assignee: { not: '' } }, select: { assignee: true }, distinct: ['assignee'] })).map((s) => s.assignee)
-    if (names.length) await prisma.person.createMany({ data: names.map((name) => ({ name })) })
+    if (names.length) await prisma.person.createMany({ data: names.map((name) => ({ name, images: [], videos: [] })) })
+  } else {
+    // Backfill media arrays on any legacy Person documents missing images/videos.
+    await prisma.$runCommandRaw({
+      update: 'Person',
+      updates: [
+        { q: { images: { $exists: false } }, u: { $set: { images: [] } }, multi: true },
+        { q: { videos: { $exists: false } }, u: { $set: { videos: [] } }, multi: true },
+      ],
+    }).catch((e) => console.warn('[bootstrap] Person media backfill:', e.message))
   }
   for (const [key, value] of Object.entries(DEFAULT_SETTINGS)) {
     await prisma.setting.upsert({ where: { key }, create: { key, value }, update: {} })

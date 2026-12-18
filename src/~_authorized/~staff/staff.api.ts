@@ -5,6 +5,7 @@ import { stockKeys } from '../~stock/stock.api'
 
 export interface Person {
   id: string; name: string; email: string; department: string; active: boolean; createdAt: string
+  images: string[]; videos: string[]
   holding: { quantity: number; lines: number }
 }
 export const peopleQuery = queryOptions({ queryKey: ['people'], queryFn: () => api<Person[]>('/people') })
@@ -15,6 +16,19 @@ export function useSavePerson() {
     meta: { silent: true },
     mutationFn: ({ id, ...body }: Partial<Person> & { name: string }) => api<Person>(id ? `/people/${id}` : '/people', { method: id ? 'PATCH' : 'POST', json: body }),
     onSuccess: () => { toastManager.add({ type: 'success', title: 'Saved' }); return Promise.all([qc.invalidateQueries({ queryKey: ['people'] }), qc.invalidateQueries({ queryKey: stockKeys.all })]) },
+  })
+}
+
+export function useSavePersonMedia() {
+  const qc = useQueryClient()
+  return useMutation({
+    meta: { silent: true },
+    mutationFn: ({ id, images, videos }: { id: string; images: string[]; videos: string[] }) =>
+      api<Person>(`/people/${id}/media`, { method: 'PATCH', json: { images, videos } }),
+    onSuccess: () => {
+      toastManager.add({ type: 'success', title: 'Media saved' })
+      return qc.invalidateQueries({ queryKey: ['people'] })
+    },
   })
 }
 

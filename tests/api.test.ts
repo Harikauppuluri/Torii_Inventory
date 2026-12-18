@@ -27,7 +27,7 @@ beforeAll(async () => {
 })
 
 afterAll(async () => {
-  await prisma?.$runCommandRaw({ dropDatabase: 1 })
+  await prisma?.$runCommandRaw({ dropDatabase: 1 }).catch(() => {})
   await prisma?.$disconnect()
 })
 
@@ -305,5 +305,49 @@ describe('stock images', () => {
     const bad = await request(app).post('/api/uploads/image').set(auth(admin)).set('content-type', 'image/svg+xml').send(Buffer.from('<svg/>'))
     expect(bad.status).toBe(415) // SVG can carry scripts: not accepted
     if (token) process.env.BLOB_READ_WRITE_TOKEN = token; else delete process.env.BLOB_READ_WRITE_TOKEN
+  })
+})
+
+describe('staff multiple images and videos', () => {
+  it('stores multiple http(s) images and videos on staff, updates via /media, and enforces upload validation', async () => {
+    const bad = await request(app).post('/api/people').set(auth(admin)).send({
+      name: 'Media Bad',
+      images: ['javascript:alert(1)'],
+    })
+    expect(bad.status).toBe(400)
+
+    const created = await request(app).post('/api/people').set(auth(admin)).send({
+      name: 'Media Staff',
+      department: 'IT',
+      images: ['https://example.com/a.webp', 'https://example.com/b.webp'],
+      videos: ['https://example.com/handover.mp4'],
+    }).expect(201)
+    expect(created.body.images).toEqual(['https://example.com/a.webp', 'https://example.com/b.webp'])
+    expect(created.body.videos).toEqual(['https://example.com/handover.mp4'])
+
+    const updated = await request(app).patch(`/api/people/${created.body.id}/media`).set(auth(admin)).send({
+      images: ['https://example.com/a.webp', 'https://example.com/c.webp', 'https://example.com/d.webp'],
+      videos: ['https://example.com/handover.mp4', 'https://example.com/walkthrough.webm'],
+    }).expect(200)
+    expect(updated.body.images).toHaveLength(3)
+    expect(updated.body.videos).toHaveLength(2)
+
+    const people = await request(app).get('/api/people').set(auth(admin)).expect(200)
+    const found = people.body.find((p: { id: string }) => p.id === created.body.id)
+    expect(found.images).toHaveLength(3)
+    expect(found.videos).toHaveLength(2)
+
+    const token = process.env.BLOB_READ_WRITE_TOKEN
+    delete process.env.BLOB_READ_WRITE_TOKEN
+    const offTok = await request(app).post('/api/uploads/video-token').set(auth(admin)).send({ contentType: 'video/mp4' })
+    expect(offTok.status).toBe(503)
+    process.env.BLOB_READ_WRITE_TOKEN = 'test-token'
+    const badVid = await request(app).post('/api/uploads/video-token').set(auth(admin)).send({ contentType: 'application/javascript' })
+    expect(badVid.status).toBe(415)
+    const badRaw = await request(app).post('/api/uploads/video').set(auth(admin)).set('content-type', 'text/plain').send(Buffer.from('x'))
+    expect(badRaw.status).toBe(415)
+    if (token) process.env.BLOB_READ_WRITE_TOKEN = token; else delete process.env.BLOB_READ_WRITE_TOKEN
+
+    await request(app).delete(`/api/people/${created.body.id}`).set(auth(admin)).expect(204)
   })
 })

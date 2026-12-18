@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { ALL_PERMISSIONS } from './permissions.js'
-import { imageUrlSchema } from './fields.js'
+import { imageUrlSchema, mediaUrlSchema } from './fields.js'
 
 const id = z.string().regex(/^[a-f0-9]{24}$/i, 'Invalid id')
 export const objectId = id
@@ -53,8 +53,14 @@ export const STATUSES = ['good', 'warning', 'critical', 'neutral'] as const
 export type Status = (typeof STATUSES)[number]
 
 export const personSchema = z.object({
-  name, email: z.union([z.email(), z.literal('')]).default(''), department: z.string().trim().max(80).default(''), active: z.boolean().default(true),
+  name,
+  email: z.union([z.email(), z.literal('')]).default(''),
+  department: z.string().trim().max(80).default(''),
+  active: z.boolean().default(true),
+  images: z.array(mediaUrlSchema).max(20).default([]),
+  videos: z.array(mediaUrlSchema).max(10).default([]),
 })
+export const personMediaSchema = personSchema.pick({ images: true, videos: true })
 export const issueSchema = z.object({ toAreaId: id, assignee: name, quantity: z.number().int().min(1), reason: z.string().trim().max(200).default('') })
 export const returnSchema = z.object({ toAreaId: id, quantity: z.number().int().min(1), reason: z.string().trim().max(200).default('') })
 export const profileSchema = z.object({ name })

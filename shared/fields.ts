@@ -54,6 +54,10 @@ const str = z.preprocess((v) => (v == null ? '' : String(v).trim()), z.string())
 export const imageUrlSchema = z.preprocess((v) => (v == null ? '' : String(v).trim()),
   z.union([z.literal(''), z.url({ protocol: /^https?$/, error: 'Must be an http(s) image link' }).max(2000)]))
 
+/** Strict non-empty http(s) URL for arrays of media links (images / videos). */
+export const mediaUrlSchema = z.preprocess((v) => (v == null ? '' : String(v).trim()),
+  z.url({ protocol: /^https?$/, error: 'Must be an http(s) link' }).max(2000))
+
 function fieldSchema(f: FieldDefDTO): z.ZodType {
   if (f.key === 'image') return imageUrlSchema
   switch (f.type) {
