@@ -350,4 +350,19 @@ describe('staff multiple images and videos', () => {
 
     await request(app).delete(`/api/people/${created.body.id}`).set(auth(admin)).expect(204)
   })
+
+  it('reports database and blob storage capacity and usage', async () => {
+    const token = process.env.BLOB_READ_WRITE_TOKEN
+    delete process.env.BLOB_READ_WRITE_TOKEN
+    const unauth = await request(app).get('/api/uploads/storage')
+    expect(unauth.status).toBe(401)
+    const res = await request(app).get('/api/uploads/storage').set(auth(admin)).expect(200)
+    expect(res.body.blob.configured).toBe(false)
+    expect(res.body.blob.totalBytes).toBe(1024 * 1024 * 1024)
+    expect(res.body.blob.freeBytes).toBe(res.body.blob.totalBytes)
+    expect(res.body.database.available).toBe(true)
+    expect(res.body.database.totalBytes).toBe(512 * 1024 * 1024)
+    expect(res.body.database.usedBytes).toBeGreaterThanOrEqual(0)
+    if (token) process.env.BLOB_READ_WRITE_TOKEN = token
+  })
 })

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { buildRowSchema, DEFAULT_FIELDS, mapHeaders } from '../shared/fields.js'
+import { fmtBytes } from '../shared/format.js'
 import { normaliseCondition, parseLegacyDate, parseLegacyWorkbook } from '../server/scripts/legacy.js'
 
 const fields = DEFAULT_FIELDS.map((f, order) => ({ ...f, order }))
@@ -47,5 +48,16 @@ describe('legacy workbook', () => {
     expect(normaliseCondition('Damage')).toEqual({ condition: 'Damaged', remarks: '' })
     expect(normaliseCondition('The laptop was damaged near the touchpad').condition).toBe('Damaged')
     expect(parseLegacyDate('7th Ocober 2026')?.toISOString().slice(0, 10)).toBe('2026-10-07')
+  })
+})
+
+describe('fmtBytes', () => {
+  it('formats byte values cleanly across units', () => {
+    expect(fmtBytes(0)).toBe('0 B')
+    expect(fmtBytes(512)).toBe('512 B')
+    expect(fmtBytes(1536)).toBe('1.5 KB')
+    expect(fmtBytes(512 * 1024 * 1024)).toBe('512 MB')
+    expect(fmtBytes(1024 * 1024 * 1024)).toBe('1 GB')
+    expect(fmtBytes(null)).toBe('—')
   })
 })

@@ -1,10 +1,12 @@
 import express, { Router, type Request, type Response, type NextFunction } from 'express'
 import crypto from 'node:crypto'
-import { del, put } from '@vercel/blob'
+import { del, list, put } from '@vercel/blob'
 import { generateClientTokenFromReadWriteToken } from '@vercel/blob/client'
 import { z } from 'zod'
+import { type StorageReport } from '../../shared/format.js'
 import { HttpError, parse } from '../http.js'
 import { can } from '../middleware/auth.js'
+import { prisma } from '../prisma.js'
 
 const IMAGE_TYPES: Record<string, string> = {
   'image/jpeg': 'jpg',
@@ -79,4 +81,131 @@ uploadsRouter.post('/video', requireMediaPermission, express.raw({ type: 'video/
   if (!Buffer.isBuffer(req.body) || !req.body.length) throw new HttpError(400, 'empty', 'The file is empty')
   const blob = await put(`staff/videos/${crypto.randomUUID()}.${ext}`, req.body, { access: 'public', contentType: type, addRandomSuffix: true })
   res.status(201).json({ url: blob.url })
+})
+
+const envQuota = (key: string, fallback: number) => {
+  const n = Number(process.env[key])
+  return Number.isFinite(n) && n > 0 ? n : fallback
+}
+
+async function measureBlobStorage(): Promise<StorageReport['blob']> {
+  const totalBytes = envQuota('BLOB_QUOTA_BYTES', 1024 * 1024 * 1024) // 1 GB Vercel Blob Hobby plan
+  const empty = {
+    images: { count: 0, bytes: 0 },
+    videos: { count: 0, bytes: 0 },
+    other: { count: 0, bytes: 0 },
+  }
+  if (!configured()) {
+    return {
+      configured: false,
+      usedBytes: 0,
+      totalBytes,
+      freeBytes: totalBytes,
+      fileCount: 0,
+      breakdown: empty,
+      truncated: false,
+      error: null,
+    }
+  }
+  try {
+    let cursor: string | undefined
+    let pages = 0
+    let usedBytes = 0
+    let fileCount = 0
+    let truncated = false
+    const breakdown = {
+      images: { count: 0, bytes: 0 },
+      videos: { count: 0, bytes: 0 },
+      other: { count: 0, bytes: 0 },
+    }
+    while (pages < 25) {
+      const page = await list({ cursor, limit: 1000 })
+      pages += 1
+      for (const b of page.blobs) {
+        const size = Number(b.size) || 0
+        usedBytes += size
+        fileCount += 1
+        const p = b.pathname.toLowerCase()
+        if (p.startsWith('staff/videos/') || /\.(mp4|webm|mov|ogv|m4v)$/.test(p)) {
+          breakdown.videos.count += 1
+          breakdown.videos.bytes += size
+        } else if (p.startsWith('stock/') || /\.(webp|png|jpe?g|gif|avif)$/.test(p)) {
+          breakdown.images.count += 1
+          breakdown.images.bytes += size
+        } else {
+          breakdown.other.count += 1
+          breakdown.other.bytes += size
+        }
+      }
+      if (!page.hasMore || !page.cursor) break
+      cursor = page.cursor
+      if (pages === 25) truncated = true
+    }
+    return {
+      configured: true,
+      usedBytes,
+      totalBytes,
+      freeBytes: Math.max(0, totalBytes - usedBytes),
+      fileCount,
+      breakdown,
+      truncated,
+      error: null,
+    }
+  } catch (e) {
+    return {
+      configured: true,
+      usedBytes: 0,
+      totalBytes,
+      freeBytes: totalBytes,
+      fileCount: 0,
+      breakdown: empty,
+      truncated: false,
+      error: (e as Error)?.message || 'Unable to read media storage usage',
+    }
+  }
+}
+
+async function measureDatabaseStorage(): Promise<StorageReport['database']> {
+  const totalBytes = envQuota('DB_QUOTA_BYTES', 512 * 1024 * 1024) // 512 MB MongoDB Atlas M0 free tier
+  try {
+    const raw = (await prisma.$runCommandRaw({ dbStats: 1 })) as Record<string, unknown>
+    const dataBytes = Number(raw.dataSize ?? 0) || 0
+    const storageBytes = Number(raw.storageSize ?? 0) || 0
+    const indexBytes = Number(raw.indexSize ?? 0) || 0
+    const usedBytes = Math.max(dataBytes, storageBytes) + indexBytes
+    return {
+      available: true,
+      usedBytes,
+      dataBytes,
+      indexBytes,
+      totalBytes,
+      freeBytes: Math.max(0, totalBytes - usedBytes),
+      collections: Number(raw.collections ?? 0) || 0,
+      documents: Number(raw.objects ?? 0) || 0,
+      error: null,
+    }
+  } catch (e) {
+    return {
+      available: false,
+      usedBytes: 0,
+      dataBytes: 0,
+      indexBytes: 0,
+      totalBytes,
+      freeBytes: totalBytes,
+      collections: 0,
+      documents: 0,
+      error: (e as Error)?.message || 'Unable to read database storage stats',
+    }
+  }
+}
+
+uploadsRouter.get('/storage', async (_req, res) => {
+  const [blob, database] = await Promise.all([measureBlobStorage(), measureDatabaseStorage()])
+  const report: StorageReport = {
+    checkedAt: new Date().toISOString(),
+    blob,
+    database,
+  }
+  res.setHeader('Cache-Control', 'no-store')
+  res.json(report)
 })

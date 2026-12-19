@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { toastManager } from '@/components/ui/toast'
 import { PageHeader } from '@/components/page-header'
+import { StorageOverview } from '@/components/storage-usage'
 import { useConfig } from '@/lib/config'
 import { ApiError } from '@/lib/api'
 import { downloadBackup } from '@/lib/excel'
@@ -73,6 +74,7 @@ function SettingsPage() {
           </CardPanel>
         </Card>
       </div>
+      <StorageOverview />
     </div>
   )
 }

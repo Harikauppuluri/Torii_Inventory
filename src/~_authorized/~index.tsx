@@ -12,6 +12,7 @@ import { PageHeader } from '@/components/page-header'
 import { Boundary } from '@/components/boundary'
 import { StatCard, StatCardSkeleton, StatGrid } from '@/components/stat-card'
 import { BreakdownSkeleton } from '@/components/breakdown'
+import { StorageOverview } from '@/components/storage-usage'
 import { useConfig } from '@/lib/config'
 import { guard } from '@/lib/guard'
 import { fmtNumber } from '@shared/format'
@@ -141,6 +142,8 @@ function Dashboard() {
           <BlockCards />
         </Boundary>
       </section>
+
+      <StorageOverview compact />
     </div>
   )
 }

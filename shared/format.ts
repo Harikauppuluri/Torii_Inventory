@@ -31,3 +31,55 @@ export function fmtRelative(d: string | Date) {
   for (const [unit, ms] of UNITS) if (Math.abs(diff) >= ms) return rtf.format(Math.round(diff / ms), unit)
   return rtf.format(0, 'minute')
 }
+
+const BYTE_UNITS = ['B', 'KB', 'MB', 'GB', 'TB'] as const
+export function fmtBytes(bytes: number | null | undefined) {
+  if (bytes == null || Number.isNaN(bytes) || bytes < 0) return '—'
+  if (bytes < 1024) return `${fmtNumber(Math.round(bytes))} B`
+  let val = bytes
+  let i = 0
+  while (val >= 1024 && i < BYTE_UNITS.length - 1) {
+    val /= 1024
+    i += 1
+  }
+  const decimals = val >= 100 ? 0 : val >= 10 ? 1 : 2
+  const formatted = new Intl.NumberFormat(locale, {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: decimals,
+  }).format(val)
+  return `${formatted} ${BYTE_UNITS[i]}`
+}
+
+export interface StorageBreakdownBucket {
+  count: number
+  bytes: number
+}
+
+export interface StorageReport {
+  checkedAt: string
+  blob: {
+    configured: boolean
+    usedBytes: number
+    totalBytes: number
+    freeBytes: number
+    fileCount: number
+    breakdown: {
+      images: StorageBreakdownBucket
+      videos: StorageBreakdownBucket
+      other: StorageBreakdownBucket
+    }
+    truncated: boolean
+    error: string | null
+  }
+  database: {
+    available: boolean
+    usedBytes: number
+    dataBytes: number
+    indexBytes: number
+    totalBytes: number
+    freeBytes: number
+    collections: number
+    documents: number
+    error: string | null
+  }
+}

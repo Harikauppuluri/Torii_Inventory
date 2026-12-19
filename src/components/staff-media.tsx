@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogClose, DialogDescription, DialogFooter, DialogHeader, DialogPanel, DialogPopup, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { StockImage, uploadImage } from '@/components/stock-image'
+import { MediaStoragePill } from '@/components/storage-usage'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
 
@@ -345,6 +346,7 @@ export function StaffMediaDialog({
           <DialogDescription>
             {images.length} photo(s) · {videos.length} video(s)
           </DialogDescription>
+          {editable && <MediaStoragePill className="mt-1 self-start" />}
         </DialogHeader>
         <DialogPanel className="max-h-[75vh] space-y-5 overflow-y-auto">
           {!editable ? (
